@@ -84,14 +84,20 @@ function dayBlock(d: DayDanger | null, today: string): string {
 }
 
 /** Detail page panel. */
-export function avyPanel(a: AvyInfo | null | undefined, today: string): string {
+export function avyPanel(a: AvyInfo | null | undefined, today: string, countryCode = ''): string {
   const head = (extra = '') =>
     `<div class="panel-head"><h2>Avalanche danger</h2>${extra}</div>`;
   if (a === undefined) return `<div class="panel" id="avalanche">${head()}<div class="sk sk-line"></div></div>`;
   if (!a) {
     return `<div class="panel" id="avalanche">${head()}
-      <p class="muted">This spot isn't inside any European avalanche warning region. Check the local service.</p>
-      <a class="btn sm" href="https://www.avalanches.org/" target="_blank" rel="noopener">avalanches.org ${icon.external(12)}</a></div>`;
+      <p class="muted">Avalanche danger is only shown for European warning regions. Check the local service for this area.</p>
+      ${
+        countryCode.toUpperCase() === 'US'
+          ? `<a class="btn sm" href="https://avalanche.org/" target="_blank" rel="noopener">US avalanche forecasts (avalanche.org) ${icon.external(12)}</a>`
+          : countryCode.toUpperCase() === 'CA'
+            ? `<a class="btn sm" href="https://avalanche.ca/" target="_blank" rel="noopener">Avalanche Canada ${icon.external(12)}</a>`
+            : `<a class="btn sm" href="https://www.avalanches.org/" target="_blank" rel="noopener">avalanches.org ${icon.external(12)}</a>`
+      }</div>`;
   }
   const b = a.bulletin;
   const fmt = (iso: string) =>

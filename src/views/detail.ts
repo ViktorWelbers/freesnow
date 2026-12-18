@@ -136,7 +136,7 @@ function detailBody(r: Resort, f: ResortForecast): string {
       ${windStrip(f.days.slice(0, 15), { past: f.pastDays })}
     </div>
 
-    ${avyPanel(avy, today)}
+    ${avyPanel(avy, today, r.countryCode)}
 
     <div class="panel">
       <div class="panel-head"><h2>Next 72 hours</h2><span class="muted sm">snowfall (bars, cm/h) · temperature at ${elev(r.forecastElevation)} (line)</span></div>

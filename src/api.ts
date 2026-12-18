@@ -770,32 +770,149 @@ export interface Place {
   region: string;
 }
 
-export async function searchPlaces(query: string): Promise<Place[]> {
-  const qs = new URLSearchParams({ name: query, count: '10', language: 'en', format: 'json' });
+/** Well-known ski areas whose name isn't the name of their town. */
+const RESORT_ALIASES: Record<string, string> = {
+  'jackson hole': 'Teton Village',
+  'palisades tahoe': 'Olympic Valley',
+  'squaw valley': 'Olympic Valley',
+  'alpine meadows': 'Olympic Valley',
+  mammoth: 'Mammoth Lakes',
+  'mammoth mountain': 'Mammoth Lakes',
+  'grand targhee': 'Alta',
+  'alta ski area': 'Alta',
+  'snowbird ski': 'Snowbird',
+  'deer valley': 'Park City',
+  'whistler blackcomb': 'Whistler',
+  'kicking horse': 'Golden',
+  'lake louise ski': 'Lake Louise',
+  'sun peaks': 'Sun Peaks',
+  'les 3 vallees': 'Courchevel',
+  'trois vallees': 'Courchevel',
+  'paradiski': 'Les Arcs',
+  'portes du soleil': 'Avoriaz',
+  'sella ronda': 'Selva di Val Gardena',
+  'dolomiti superski': 'Selva di Val Gardena',
+  'skiwelt': 'Ellmau',
+  'ski arlberg': 'Saint Anton',
+  'st anton': 'Saint Anton',
+  'st anton am arlberg': 'Saint Anton',
+  'sankt anton am arlberg': 'Saint Anton',
+  cervinia: 'Breuil-Cervinia',
+};
+
+/** Countries with real ski areas: a small ranking nudge for ambiguous names. */
+const SKI_COUNTRIES = new Set(
+  'US CA CH AT FR IT DE NO SE FI JP AD ES SI CZ PL SK NZ CL AR AU GB BG RO LI IS KR AM GE TR GR'.split(' '),
+);
+
+const fold = (t: string) =>
+  t
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[.'’]/g, '')
+    .trim();
+
+interface GeoResult {
+  id: number;
+  name: string;
+  latitude: number;
+  longitude: number;
+  elevation?: number;
+  country?: string;
+  country_code?: string;
+  admin1?: string;
+  feature_code?: string;
+}
+
+async function geocodeOnce(name: string): Promise<GeoResult[]> {
+  const qs = new URLSearchParams({ name, count: '100', language: 'en', format: 'json' });
   const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?${qs}`);
   if (!res.ok) throw new Error(`Search failed (HTTP ${res.status})`);
-  const json = (await res.json()) as {
-    results?: {
-      id: number;
-      name: string;
-      latitude: number;
-      longitude: number;
-      elevation?: number;
-      country?: string;
-      country_code?: string;
-      admin1?: string;
-    }[];
+  return ((await res.json()) as { results?: GeoResult[] }).results ?? [];
+}
+
+/** The geocoder chokes on dots ("St. Anton" → nothing) and spells "St" variously. */
+async function geocode(name: string): Promise<GeoResult[]> {
+  const clean = name.replace(/\./g, '').replace(/\s+/g, ' ').trim();
+  const variants = [clean];
+  if (/^st\b/i.test(clean)) variants.push(clean.replace(/^st\b/i, 'Saint'), clean.replace(/^st\b/i, 'Sankt'), clean.replace(/^st\b/i, 'San'));
+  // Try every spelling and merge: "St. Moritz" is only found as "Sankt Moritz",
+  // while "Saint Moritz" finds a town in Mexico.
+  const seen = new Map<number, GeoResult>();
+  for (const v of variants) for (const r of await geocodeOnce(v)) if (!seen.has(r.id)) seen.set(r.id, r);
+  return [...seen.values()];
+}
+
+/**
+ * Place search tuned for ski areas. The geocoder ranks by population, so tiny
+ * mountain towns (Alta, Utah: ~400 people) sink below bigger namesakes. We take
+ * 100 results and re-rank: exact name first, then elevation, with a nudge for
+ * countries that have ski areas. "Alta, Utah" / "Alta Utah" narrow by state or
+ * country, and a few famous resorts map to their town (Jackson Hole → Teton Village).
+ */
+export async function searchPlaces(query: string): Promise<Place[]> {
+  const q = query.trim();
+  const parts = q.split(',').map((x) => x.trim()).filter(Boolean);
+  let name = parts[0] ?? q;
+  let qualifier = parts.slice(1).join(' ');
+  const alias = RESORT_ALIASES[fold(name)];
+
+  let results = alias ? await geocode(alias) : [];
+  if (!results.length) results = await geocode(name);
+  // "Alta Utah": no hits for the whole phrase → try the last word(s) as a qualifier.
+  if (!qualifier && !alias) {
+    const words = name.split(/\s+/);
+    const exact = results.some((r) => fold(r.name) === fold(name));
+    if (!exact && words.length > 1) {
+      for (let k = 1; k < words.length && k <= 2; k++) {
+        const head = words.slice(0, -k).join(' ');
+        const tail = words.slice(-k).join(' ');
+        const more = await geocode(head);
+        const matches = more.filter((r) => [r.admin1, r.country, r.country_code].some((v) => v && fold(v).includes(fold(tail))));
+        if (matches.length) {
+          name = head;
+          qualifier = tail;
+          results = more;
+          break;
+        }
+      }
+    }
+  }
+  if (qualifier) {
+    const fq = fold(qualifier);
+    const narrowed = results.filter((r) => [r.admin1, r.country, r.country_code].some((v) => v && fold(v).includes(fq)));
+    if (narrowed.length) results = narrowed;
+  }
+
+  const target = fold(alias && results.some((r) => fold(r.name) === fold(alias)) ? alias : name).replace(/^(st|saint|sankt|san) /, '');
+  // Name match matters most; among same-named places the higher (mountain) one
+  // wins, capped so a 4,000 m peak doesn't beat a 1,400 m ski village; towns
+  // rank above peaks and passes, airports last.
+  const score = (r: GeoResult) => {
+    const n = fold(r.name).replace(/^(st|saint|sankt|san) /, '');
+    return (
+      (n === target ? 3000 : n.startsWith(target) ? 0 : -1000) +
+      0.6 * Math.min(r.elevation ?? 0, 2500) +
+      (SKI_COUNTRIES.has(r.country_code ?? '') ? 800 : 0) -
+      (r.feature_code && !r.feature_code.startsWith('PPL') ? 700 : 0) -
+      (r.feature_code === 'AIRP' ? 2000 : 0)
+    );
   };
-  return (json.results ?? []).map((r) => ({
-    id: r.id,
-    name: r.name,
-    lat: r.latitude,
-    lon: r.longitude,
-    elevation: r.elevation ?? 0,
-    country: r.country ?? '',
-    countryCode: r.country_code ?? '',
-    region: r.admin1 ?? '',
-  }));
+  return results
+    .map((r) => ({ r, s: score(r) }))
+    .sort((a, b) => b.s - a.s)
+    .slice(0, 12)
+    .map(({ r }) => ({
+      id: r.id,
+      name: r.name,
+      lat: r.latitude,
+      lon: r.longitude,
+      elevation: r.elevation ?? 0,
+      country: r.country ?? '',
+      countryCode: r.country_code ?? '',
+      region: r.admin1 ?? '',
+    }));
 }
 
 /**

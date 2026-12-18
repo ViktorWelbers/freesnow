@@ -21,7 +21,10 @@ Built on open weather-model data. Everything runs in the browser, with no backen
   sky), a daily details table, a
   comparison of the individual models and the ensemble, and a manual
   base-depth override.
-- **Explore**: search any place and add it. The forecast elevation is suggested
+- **Explore**: search any place and add it. Results are re-ranked for skiing
+  (exact name, then mountain elevation), `Alta, Utah` or `Alta Utah` narrow by
+  state or country, and a few resorts map to their town (Jackson Hole → Teton
+  Village). The forecast elevation is suggested
   from the terrain around it (60% of the way from the village to the high
   ground within 6 km) and can be changed later on the resort page.
 - **Phone**: installable web app (manifest, icon, offline shell). Without a
