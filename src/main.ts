@@ -1,5 +1,6 @@
 import './style.css';
 import { fetchForecast, searchPlaces } from './api';
+import { fetchAvalanche } from './avalanche';
 import type { Resort } from './resorts';
 import { setTab, state, type Tab } from './state';
 import {
@@ -57,6 +58,7 @@ function favoriteResorts(): Resort[] {
 
 async function load(resorts: Resort[], force = false): Promise<void> {
   const todo = resorts.filter((r) => force || state.forecasts.get(r.id)?.status !== 'ready');
+  void loadAvalanche(resorts, force);
   if (!todo.length) return;
   for (const r of todo) if (!state.forecasts.has(r.id) || force) state.forecasts.set(r.id, { status: 'loading' });
   render();
@@ -70,6 +72,22 @@ async function load(resorts: Resort[], force = false): Promise<void> {
         state.forecasts.set(r.id, { status: 'error', message: (e as Error).message });
       }
       render(); // progressive: each card appears as soon as it's ready
+    }),
+  );
+}
+
+async function loadAvalanche(resorts: Resort[], force: boolean): Promise<void> {
+  const details = route().name === 'resort';
+  await Promise.all(
+    resorts.map(async (r) => {
+      const have = state.avalanche.get(r.id);
+      if (!force && have !== undefined && (!details || have === null || have.bulletin || !have.current)) return;
+      try {
+        state.avalanche.set(r.id, await fetchAvalanche(r, { details, force }));
+      } catch {
+        state.avalanche.set(r.id, null);
+      }
+      render();
     }),
   );
 }
@@ -92,7 +110,7 @@ function shell(content: string, active: Route['name']): string {
     </header>
     <main>${content}</main>
     <footer class="foot">
-      Forecast data <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>
+      Forecast data <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>, avalanche danger <a href="https://www.avalanches.org/" target="_blank" rel="noopener">EAWS</a>
       (ECMWF, GFS, ICON, UKMO, Météo-France, GEM blend). Snow quality and totals are model estimates.
     </footer>`;
 }
@@ -173,6 +191,9 @@ app.addEventListener('click', (e) => {
         installPrompt = null;
         render();
       });
+      break;
+    case 'scroll-avy':
+      document.getElementById('avalanche')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       break;
     case 'clear-depth':
       setDepthOverride(id!, null);

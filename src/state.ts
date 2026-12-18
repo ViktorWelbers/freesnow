@@ -1,4 +1,5 @@
 import type { Place, ResortForecast } from './api';
+import type { AvyInfo } from './avalanche';
 
 export type Load =
   | { status: 'loading' }
@@ -11,6 +12,8 @@ const TAB_KEY = 'fos:tab';
 
 export const state = {
   forecasts: new Map<string, Load>(),
+  /** Avalanche danger per resort: undefined = loading, null = no bulletin region. */
+  avalanche: new Map<string, AvyInfo | null>(),
   tab: ((): Tab => {
     try {
       const t = localStorage.getItem(TAB_KEY);

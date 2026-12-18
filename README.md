@@ -13,8 +13,13 @@ Built on open weather-model data. Everything runs in the browser, with no backen
   - *Weather*: icon, high/low, wind and freezing level for 10 days
 - Per card: current conditions, base depth, last 5 days of snow, next storm.
   Edit mode to reorder or remove resorts. Refresh.
+- **Avalanche danger**: the current EAWS danger level on every card, and on
+  the resort page a banner plus a panel with today and tomorrow, elevation
+  split, avalanche problems with aspects, and a link to the full bulletin.
 - **Resort page**: past 5 days plus 15-day chart, powder rating strip, storm
-  outlook with its best powder window, 72-hour hourly chart, daily table, a
+  outlook with its best powder window, 72-hour hourly chart, a day/night
+  forecast (12-hour snowfall with likely range, snow ratio, temperature,
+  sky), a daily details table, a
   comparison of the individual models and the ensemble, and a manual
   base-depth override.
 - **Explore**: search any place, pick a forecast elevation, add to favorites.
@@ -32,11 +37,15 @@ Built on open weather-model data. Everything runs in the browser, with no backen
   from the regular models, because an ensemble average smears a storm across
   several days. Window tooltips show the ensemble's 10–90% range.
 - **Snow ratio**: Open-Meteo turns water into snow at a fixed 7:1. We convert
-  back to water and apply a temperature-based (Kuchera-style) ratio instead:
-  about 8:1 near 0 °C and 20:1 at −10 °C.
+  back to water and apply a temperature-based ratio instead:
+  8:1 at 0 °C, about 12:1 at −5 °C and 16:1 at −10 °C. "Rain" from a model
+  whose terrain sits below the mountain is counted as snow when the forecast
+  point is at or below 0 °C.
 - **Bar colors**: blue = under 15 cm, orange =
   15 cm or more, purple = rain or mixed precipitation on the mountain. Purple
-  means the snow level (freezing level − 300 m) is above the resort's
+  means the snow level (freezing level − 300 m; the freezing level is the
+  lower of the model's and the one implied by the temperature at the forecast
+  point) is above the resort's
   `baseElevation` (its lowest regularly skied terrain), or it rains at the
   forecast point, for at least 25% of the day's precipitation. A 5-day total
   is purple if any of its days is, else orange if any day is, else blue.
@@ -44,6 +53,14 @@ Built on open weather-model data. Everything runs in the browser, with no backen
   day is rated from the fresh
   snow since 16:00 the evening before, the snow ratio, wind over the past
   6 hours, temperature, rain, and the previous 3 days' snow.
+- **Avalanche danger** (`src/avalanche.ts`): ratings for all of Europe come
+  from one small EAWS file per day (`static.avalanche.report/eaws_bulletins`).
+  A resort is matched to its micro-region once: built-ins are hard-coded,
+  other places are found by point-in-polygon in their country's region file
+  (`regions.avalanches.org`, state first: Vorarlberg → AT-08, Tirol → AT-07)
+  and cached. A bulletin runs 17:00 → 17:00, so after 17:00 tomorrow's is
+  shown. Problems come from the regional bulletin, or for Switzerland from the
+  SLF API.
 - Forecasts are computed at mid-mountain or summit elevation, never the valley.
   Base depth comes from the `best_match` model unless you enter a reported value.
 
@@ -78,6 +95,7 @@ Smoke tests (live API):
 
 ```
 src/api.ts             Open-Meteo: blend + weather requests, request queue/retry, cache, geocoding
+src/avalanche.ts       EAWS danger: region lookup, ratings, regional bulletin
 src/snow.ts            windows, snow-quality classification, storm detection
 src/resorts.ts         built-in resorts
 src/storage.ts         favorites (ordered), custom resorts, base-depth overrides
@@ -91,8 +109,11 @@ src/ui/*.ts            formatting, flags, SVG icons
 
 FreeSnow is an independent personal project. It is not affiliated with or
 endorsed by any commercial snow-forecast service. Forecasts are automated model
-estimates without human review. Don't use them for avalanche or safety
-decisions; check the official avalanche bulletin.
+estimates without human review. The avalanche section is a summary of the
+official bulletins; don't use it, or the forecasts, for avalanche or safety
+decisions without reading the full bulletin.
 
 Weather data: [Open-Meteo](https://open-meteo.com/) (CC BY 4.0). The free API
-is for non-commercial use.
+is for non-commercial use. Avalanche data: the European avalanche warning
+services via [EAWS](https://www.avalanches.org/) and the
+[SLF](https://www.slf.ch/).

@@ -124,8 +124,8 @@ export const POWDER_CONFIG = {
   recentCm: 25,
   recentPts: 1,
   /** Light, dry snow bonus / dense snow penalty by snow-to-liquid ratio. */
-  lightRatio: 15,
-  denseRatio: 10,
+  lightRatio: 13,
+  denseRatio: 9,
   /** Wind (km/h, mean over the 6 h before) that packs or strips powder. */
   breezyKmh: 25,
   windyKmh: 40,

@@ -5,7 +5,8 @@ import { state } from '../state';
 import { isFavorite } from '../storage';
 import { ago, cm, elev, esc, flagTile, monthDay, relDay, resortMeta, temp } from '../ui/format';
 import { icon, wxIcon, wxKind, WX_LABEL } from '../ui/icons';
-import { baseDepth, dailyBars, hourlyChart, legendHTML, powderLegendHTML, powderStrip } from './components';
+import { baseDepth, dailyBars, hourlyChart, legendHTML, periodTable, powderLegendHTML, powderStrip } from './components';
+import { avyBanner, avyPanel } from './avalanche';
 
 export function detailView(r: Resort | undefined): string {
   if (!r) {
@@ -79,6 +80,8 @@ function detailBody(r: Resort, f: ResortForecast): string {
   const nowIdx = Math.max(0, f.hourly.findIndex((x) => x.time === nowKey));
   const hourly = f.hourly.slice(nowIdx, nowIdx + 72);
 
+  const avy = state.avalanche.get(r.id);
+
   const rows = f.days
     .slice(0, 15)
     .map((d) => {
@@ -126,6 +129,7 @@ function detailBody(r: Resort, f: ResortForecast): string {
   const mapUrl = `https://www.openstreetmap.org/?mlat=${r.lat}&mlon=${r.lon}#map=13/${r.lat}/${r.lon}`;
 
   return `
+    ${avyBanner(avy, today)}
     ${stats}
 
     <div class="panel">
@@ -156,13 +160,22 @@ function detailBody(r: Resort, f: ResortForecast): string {
       <div class="chart-scroll">${hourlyChart(hourly)}</div>
     </div>
 
-    <div class="panel">
-      <div class="panel-head"><h2>Daily forecast</h2></div>
+    <div class="grid-2 wide-left">
+      <div class="panel">
+        <div class="panel-head"><h2>Daily forecast</h2><span class="muted sm">day 6–18 · night 18–6</span></div>
+        ${periodTable(f.periods, f.hourly, today)}
+        <p class="muted sm panel-note">Snow ratio = cm of snow per cm of water: 8:1 is wet and heavy, 15:1 and up is light, dry powder. The range is where the models (and from day 8 the ensemble) mostly agree; tap a bar for details.</p>
+      </div>
+      ${avyPanel(avy, today)}
+    </div>
+
+    <details class="panel more-days">
+      <summary><h2>Daily details</h2><span class="muted sm">rain, wind, freezing level, sun</span></summary>
       <div class="table-scroll"><table class="daily">
         <thead><tr><th>Day</th><th></th><th class="num">Hi / Lo</th><th class="num">Snow cm <span class="muted">range</span></th><th>Type</th><th>Powder</th><th class="num">Rain mm</th><th class="num">Wind <span class="muted">gust</span></th><th class="num">0° line</th><th class="num">Precip</th><th class="num">Sun</th></tr></thead>
         <tbody>${rows}</tbody>
       </table></div>
-    </div>
+    </details>
 
     <div class="grid-2">
       <div class="panel">
@@ -180,12 +193,11 @@ function detailBody(r: Resort, f: ResortForecast): string {
         <div class="panel-head"><h2>About this forecast</h2></div>
         <ul class="facts">
           <li>${icon.mountain()} Forecast point ${r.lat.toFixed(3)}, ${r.lon.toFixed(3)} at <b>${elev(r.forecastElevation)}</b></li>
-          <li>${icon.freezing()} Snow amounts use a temperature-based snow-to-liquid ratio (8:1 near 0 °C, 20:1 at −10 °C)</li>
+          <li>${icon.freezing()} Snow amounts use a temperature-based snow-to-liquid ratio (8:1 at 0 °C, 16:1 at −10 °C)</li>
           <li>${icon.refresh(14)} Updated ${ago(f.fetchedAt)} · next 15 days total <b>${cm(next15)} cm</b></li>
         </ul>
         <div class="links">
           <a class="btn sm" href="${webcamUrl}" target="_blank" rel="noopener">${icon.camera()} Webcams ${icon.external(12)}</a>
-          <a class="btn sm" href="https://www.avalanches.org/" target="_blank" rel="noopener" title="European avalanche bulletins (EAWS)">${icon.mountain(16)} Avalanche bulletin ${icon.external(12)}</a>
           <a class="btn sm" href="${mapUrl}" target="_blank" rel="noopener">${icon.mountain(16)} Map ${icon.external(12)}</a>
           ${r.custom ? `<button class="btn sm danger" data-action="delete-custom" data-id="${r.id}">${icon.trash()} Delete location</button>` : ''}
         </div>

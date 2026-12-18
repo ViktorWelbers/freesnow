@@ -5,6 +5,7 @@ import { state, type Tab } from '../state';
 import { cm, dayOfMonth, esc, flagTile, isWeekend, relDay, resortMeta, temp, weekdayLetter, weekdayShort } from '../ui/format';
 import { icon, wxIcon, wxKind, WX_LABEL } from '../ui/icons';
 import { baseDepth, dailyBars, dayTip, legendHTML, powderLegendHTML, powderStrip } from './components';
+import { avyChip } from './avalanche';
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'summary', label: 'Snow Totals' },
@@ -85,7 +86,7 @@ function card(r: Resort, idx: number, total: number, scale: number): string {
     const base = baseDepth(r.id, f);
     right = `<div class="card-now">
         <span class="now-wx" title="${WX_LABEL[wxKind(f.current.weatherCode)]}">${wxIcon(f.current.weatherCode, 20, f.current.isDay)} ${temp(f.current.tempC)}</span>
-        <span class="now-base${base.source === 'reported' ? ' reported' : ''}" title="${base.source === 'reported' ? 'Base depth you entered' : 'Modeled snow depth'}">${Math.round(base.cm)} cm base</span>
+        <span class="now-meta">${avyChip(state.avalanche.get(r.id), f.days[0]?.date ?? '')}<span class="now-base${base.source === 'reported' ? ' reported' : ''}" title="${base.source === 'reported' ? 'Base depth you entered' : 'Modeled snow depth'}">${Math.round(base.cm)} cm base</span></span>
       </div>`;
     body =
       state.tab === 'summary'

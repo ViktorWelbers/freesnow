@@ -1,6 +1,9 @@
-import type { DailySnow, HourlyPoint, ResortForecast } from '../api';
+import type { DailySnow, HourlyPoint, Period, ResortForecast } from '../api';
+import { icon, wxIcon } from '../ui/icons';
 import {
   barColor,
+  bestPowder,
+  BIG_DAY_CM,
   POWDER_LABEL,
   powderQuality,
   type BarColor,
@@ -182,3 +185,49 @@ function hourTip(p: HourlyPoint): string {
   return parts.join(' · ');
 }
 
+
+/* ---------------- 12-hour day / night table ---------------- */
+
+/** Day + Night rows per date: temp, sky, snow ratio, 12-hour snowfall bar with likely range. */
+export function periodTable(periods: Period[], hourly: HourlyPoint[], today: string): string {
+  const scale = Math.max(10, ...periods.map((p) => p.snowHiCm));
+  const byDate = new Map<string, Period[]>();
+  for (const p of periods) {
+    if (!byDate.has(p.date)) byDate.set(p.date, []);
+    byDate.get(p.date)!.push(p);
+  }
+  const row = (p: Period, first: boolean, n: number) => {
+    const has = p.snowHiCm >= 0.5;
+    const c = !has ? 'none' : p.mixed ? 'purple' : p.snowCm >= BIG_DAY_CM ? 'orange' : 'blue';
+    const lo = Math.floor(p.snowLoCm);
+    const hi = Math.max(Math.round(p.snowHiCm), lo + 1);
+    const amount = has ? `${lo}–${hi} cm` : '0 cm';
+    const w = Math.max(3, Math.round((p.snowCm / scale) * 100));
+    const windy = (p.gustKmh ?? 0) >= 50 || (p.windKmh ?? 0) >= 35;
+    const tip = [
+      `${p.night ? 'Night 18–06' : 'Day 06–18'}`,
+      has ? `best guess ${cm(p.snowCm)} cm` : 'no snow',
+      p.rainMm >= 0.5 ? `${p.rainMm.toFixed(1)} mm rain` : '',
+      p.mixed ? 'rain/mixed on the lower mountain' : '',
+      p.windKmh != null ? `wind ${Math.round(p.windKmh)} km/h, gusts ${Math.round(p.gustKmh ?? 0)}` : '',
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    const best = !p.night ? bestPowder(powderQuality(hourly, p.date)) : null;
+    const pq = best === 'okay' ? null : best;
+    const isToday = p.date === today;
+    return `<tr class="${first ? 'first' : ''}${p.night ? ' night' : ''}">
+      ${first ? `<th class="pd" rowspan="${n}"><b>${isToday ? 'Today' : weekdayShort(p.date)}</b><span>${dayOfMonth(p.date)}</span></th>` : ''}
+      <td class="pt">${temp(p.tempC)}</td>
+      <td class="pw"><span class="pw-in">${wxIcon(p.weatherCode, 20, !p.night)}${windy ? `<span class="pwind" title="windy">${icon.wind(14)}</span>` : ''}</span></td>
+      <td class="pq">${pq ? `<span class="pq-dot pq-${pq}" title="Powder: ${POWDER_LABEL[pq]}"></span>` : ''}</td>
+      <td class="pr${has ? ` t-${c}` : ' muted'}">${has && p.ratio ? `${Math.round(p.ratio)}:1` : '--'}</td>
+      <td class="ps" data-tip="${esc(tip)}" tabindex="0"><div class="ps-in"><span class="pbar c-${c}" style="width:${has ? w : 0}%"></span><span class="pamt${has ? ` t-${c}` : ''}">${amount}</span></div></td>
+    </tr>`;
+  };
+  const body = [...byDate.values()].map((ps) => ps.map((p, i) => row(p, i === 0, ps.length)).join('')).join('');
+  return `<table class="periods">
+      <thead><tr><th></th><th>Temp</th><th></th><th title="Best powder of the day">Pow</th><th>Snow<br>ratio</th><th>12-hr snowfall</th></tr></thead>
+      <tbody>${body}</tbody>
+    </table>`;
+}

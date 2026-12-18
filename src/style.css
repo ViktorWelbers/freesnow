@@ -1479,6 +1479,311 @@ table.models tr.blend td {
    Responsive
    ========================================================================== */
 
+/* ---------------- avalanche ---------------- */
+
+.avy-badge {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  line-height: 1;
+  color: #111;
+  background: var(--surface-3);
+}
+.avy-badge.md {
+  width: 1.9rem;
+  height: 1.9rem;
+  font-size: 1.1rem;
+  border-radius: 6px;
+}
+.avy-badge.lg {
+  width: 2.6rem;
+  height: 2.6rem;
+  font-size: 1.45rem;
+  border-radius: 8px;
+}
+/* EAWS danger scale colours */
+.avy-badge.l1 { background: #ccff66; }
+.avy-badge.l2 { background: #ffff00; }
+.avy-badge.l3 { background: #ff9900; }
+.avy-badge.l4 { background: #ff0000; color: #fff; }
+.avy-badge.l5 {
+  color: #fff;
+  background: repeating-conic-gradient(#000 0 25%, #ff0000 0 50%) 0 0 / 50% 50%;
+  text-shadow: 0 0 3px #000;
+}
+
+.now-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.avy-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.75rem;
+  color: var(--text-2);
+}
+.avy-chip .avy-badge {
+  width: 1.05rem;
+  height: 1.05rem;
+  font-size: 0.68rem;
+}
+
+.avy-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+  padding: 0.6rem 0.9rem;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--line-soft);
+  border-left-width: 4px;
+  color: var(--text);
+  text-decoration: none;
+  font-size: 0.9rem;
+}
+.avy-banner.l1 { border-left-color: #ccff66; }
+.avy-banner.l2 { border-left-color: #ffff00; }
+.avy-banner.l3 { border-left-color: #ff9900; }
+.avy-banner.l4,
+.avy-banner.l5 { border-left-color: #ff0000; }
+.avy-banner-more {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.avy-days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  margin-bottom: 0.9rem;
+}
+.avy-day {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+.avy-day-label {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+.avy-day-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+.avy-bands {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  margin-bottom: 0.75rem;
+  font-size: 0.82rem;
+  color: var(--text-2);
+}
+.avy-bands span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.avy-hl {
+  margin: 0 0 0.85rem;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  color: var(--text-2);
+}
+.avy-problems {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 0.6rem;
+  margin-bottom: 0.85rem;
+}
+.avy-problem {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.55rem 0.65rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+.avy-problem > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+.rose {
+  flex: none;
+}
+.rose path {
+  fill: var(--surface-3);
+  stroke: var(--surface-2);
+  stroke-width: 1;
+}
+.rose path.on {
+  fill: var(--accent);
+}
+.rose text {
+  font-size: 7px;
+  font-weight: 700;
+  fill: var(--text);
+}
+
+/* ---------------- day / night table ---------------- */
+
+.grid-2.wide-left {
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  align-items: start;
+}
+
+table.periods {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+  margin-bottom: 0.75rem;
+}
+table.periods thead th {
+  padding: 0 0.4rem 0.5rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: left;
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
+}
+table.periods td,
+table.periods th.pd {
+  padding: 0.42rem 0.4rem;
+  vertical-align: middle;
+}
+table.periods tr.first td,
+table.periods tr.first th {
+  border-top: 1px solid var(--line);
+}
+table.periods tbody tr:first-child td,
+table.periods tbody tr:first-child th {
+  border-top: 0;
+}
+table.periods tr.night td {
+  background: rgba(255, 255, 255, 0.025);
+}
+table.periods th.pd {
+  width: 3.2rem;
+  text-align: left;
+  font-weight: 500;
+}
+table.periods th.pd b {
+  display: block;
+  font-weight: 650;
+}
+table.periods th.pd span {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+td.pt {
+  width: 3.2rem;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+td.pw {
+  width: 3.6rem;
+  white-space: nowrap;
+  color: var(--text-2);
+}
+td.pw .ico,
+td.pw svg {
+  vertical-align: middle;
+}
+.pwind {
+  margin-left: 0.2rem;
+  color: var(--muted);
+}
+td.pq {
+  width: 2rem;
+}
+.pq-dot {
+  display: inline-block;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 3px;
+}
+td.pr {
+  width: 3.2rem;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.82rem;
+  border-right: 1px solid var(--line);
+}
+td.ps {
+  position: relative;
+  min-width: 8.5rem;
+}
+.ps-in {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.pbar {
+  flex: none;
+  max-width: 55%;
+  height: 1.35rem;
+  border-radius: 3px;
+}
+.pw-in {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+}
+.pbar.c-none {
+  width: 3px !important;
+  background: var(--text-2);
+}
+.pamt {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  font-weight: 550;
+}
+
+details.more-days > summary {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  cursor: pointer;
+  list-style: none;
+}
+details.more-days > summary::-webkit-details-marker {
+  display: none;
+}
+details.more-days > summary h2::before {
+  content: '▸ ';
+  color: var(--muted);
+}
+details.more-days[open] > summary h2::before {
+  content: '▾ ';
+}
+details.more-days[open] > summary {
+  margin-bottom: 0.75rem;
+}
+details.more-days h2 {
+  font-size: 1.05rem;
+  font-weight: 700;
+  margin: 0;
+}
+
 @media (max-width: 960px) {
   .stats {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1486,8 +1791,39 @@ table.models tr.blend td {
 }
 
 @media (max-width: 760px) {
-  .grid-2 {
+  .grid-2,
+  .grid-2.wide-left {
     grid-template-columns: 1fr;
+  }
+  .avy-banner-more {
+    display: none;
+  }
+  table.periods {
+    font-size: 0.82rem;
+  }
+  table.periods td,
+  table.periods th.pd {
+    padding: 0.38rem 0.25rem;
+  }
+  table.periods thead th {
+    padding: 0 0.25rem 0.45rem;
+  }
+  table.periods th.pd,
+  td.pt,
+  td.pr {
+    width: 2.6rem;
+  }
+  td.pw {
+    width: 2.9rem;
+  }
+  td.pq {
+    width: 1rem;
+  }
+  td.ps {
+    min-width: 0;
+  }
+  .pbar {
+    max-width: 35%;
   }
 }
 

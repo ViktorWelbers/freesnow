@@ -4,7 +4,7 @@ const API_URL = 'https://api.open-meteo.com/v1/forecast';
 const ENSEMBLE_URL = 'https://ensemble-api.open-meteo.com/v1/ensemble';
 const CACHE_TTL_MS = 30 * 60 * 1000; // 30 min
 /** Bump when the cached shape changes so old entries are ignored. */
-const CACHE_PREFIX = 'fos:v6:';
+const CACHE_PREFIX = 'fos:v9:';
 export const PAST_DAYS = 5;
 const FORECAST_DAYS = 16;
 
@@ -120,6 +120,28 @@ export interface ResortForecast {
   perModel: { id: string; name: string; days: (number | null)[] }[];
   /** Ensemble members' daily snow (cm), [member][day] aligned with `days`; empty if unavailable. */
   ensMembers: number[][];
+  /** 12-hour periods from today 06:00: Day (06–18) then Night (18–06), ~30 entries. */
+  periods: Period[];
+}
+
+export interface Period {
+  /** Date the period starts on (a night belongs to the evening it starts). */
+  date: string;
+  night: boolean;
+  /** Blended snowfall, cm, and its likely range (model spread / ensemble 10–90%). */
+  snowCm: number;
+  snowLoCm: number;
+  snowHiCm: number;
+  /** Snow-to-liquid ratio of the period's snow, null when there is none. */
+  ratio: number | null;
+  rainMm: number;
+  /** Rain or mixed precip somewhere on the mountain. */
+  mixed: boolean;
+  /** Highest (day) / lowest (night) temperature at forecast elevation. */
+  tempC: number | null;
+  windKmh: number | null;
+  gustKmh: number | null;
+  weatherCode: number | null;
 }
 
 export class ForecastError extends Error {
@@ -137,15 +159,34 @@ export class ForecastError extends Error {
 
 /**
  * Snow-to-liquid ratio (cm of snow per cm of water) from the air temperature
- * at the forecast elevation, Kuchera-style:
- *   T > −2 °C : 12 − 2·(T + 2)   → 0 °C ≈ 8:1 (wet, dense)
- *   T ≤ −2 °C : 12 + (−2 − T)    → −10 °C ≈ 20:1 (light, dry)
- * clamped to 4…25. Open-Meteo itself uses a fixed 7:1, which under-reports
- * cold storms badly.
+ * at the forecast elevation:
+ *   T > −2 °C : 10 − (T + 2)          → 0 °C = 8:1 (wet, dense)
+ *   T ≤ −2 °C : 10 + 0.75·(−2 − T)    → −5 °C ≈ 12:1, −10 °C = 16:1
+ * clamped to 5…20. Calibrated down from a Kuchera-style curve (12:1 at −2 °C,
+ * 20:1 at −10 °C), which ran 3–5 points high against observed alpine 12-hour
+ * ratios. Open-Meteo itself uses a fixed 7:1.
  */
 export function snowRatio(tempC: number): number {
-  const r = tempC > -2 ? 12 - 2 * (tempC + 2) : 12 + (-2 - tempC);
-  return Math.min(25, Math.max(4, r));
+  const r = tempC > -2 ? 10 - (tempC + 2) : 10 + 0.75 * (-2 - tempC);
+  return Math.min(20, Math.max(5, r));
+}
+
+/** One weather code for a period: the worst precipitation if any fell, else the most common sky. */
+function periodCode(codes: number[]): number | null {
+  if (!codes.length) return null;
+  const wet = codes.filter((c) => c >= 51);
+  if (wet.length >= 2) return Math.max(...wet);
+  const n = new Map<number, number>();
+  for (const c of codes.filter((c) => c < 51)) n.set(c, (n.get(c) ?? 0) + 1);
+  return [...n.entries()].sort((x, y) => y[1] - x[1] || y[0] - x[0])[0]?.[0] ?? Math.max(...codes);
+}
+
+/** 12-hour period of an hourly timestamp: `${date}D` (06–18) or `${date}N` (18 → 06 next day). */
+export function periodOf(time: string): string {
+  const hr = Number(time.slice(11, 13));
+  if (hr >= 6 && hr < 18) return `${time.slice(0, 10)}D`;
+  if (hr >= 18) return `${time.slice(0, 10)}N`;
+  return `${new Date(Date.parse(`${time.slice(0, 10)}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10)}N`;
 }
 
 /** Snow day of an hourly timestamp: 18:00 on D-1 … 17:59 on D → D. */
@@ -279,12 +320,28 @@ const at = (s: Series, i: number): number | null => {
 const pct = (sorted: number[], p: number) => sorted[Math.min(sorted.length - 1, Math.floor(p * sorted.length))];
 
 /** Snow (cm, variable ratio) and water (mm) for one hour of one model/member. */
-function hourSnow(snowfallCm: number | null, tempC: number | null): { cm: number; swe: number } | null {
+/**
+ * One model hour at the forecast point: snow (cm, water mm) and rain (mm).
+ * Rain from a model whose own terrain sits far below the mountain often comes
+ * with a sub-zero temperature at the real elevation (e.g. 0.3 mm "rain" at −3 °C
+ * on Lech's slopes). At or below RAIN_MAX_C that water falls as snow there.
+ */
+const RAIN_MAX_C = 0;
+
+function hourSnow(
+  snowfallCm: number | null,
+  tempC: number | null,
+  rainMm: number | null = 0,
+): { cm: number; swe: number; rain: number } | null {
   if (snowfallCm == null || tempC == null) return null;
-  if (snowfallCm <= 0) return { cm: 0, swe: 0 };
   // Open-Meteo snowfall is cm at a fixed 7:1 → back to water, re-apply a real ratio.
-  const swe = snowfallCm / 0.7;
-  return { cm: (swe * snowRatio(tempC)) / 10, swe };
+  let swe = Math.max(0, snowfallCm) / 0.7;
+  let rain = Math.max(0, rainMm ?? 0);
+  if (rain > 0 && tempC <= RAIN_MAX_C) {
+    swe += rain;
+    rain = 0;
+  }
+  return { cm: (swe * snowRatio(tempC)) / 10, swe, rain };
 }
 
 /**
@@ -375,8 +432,8 @@ async function fetchFresh(resort: Resort): Promise<ResortForecast> {
     const temp = h[`temperature_2m_${id}`];
     const rain = h[`rain_${id}`];
     return h.time.map((_, i) => {
-      const s = hourSnow(at(snow, i), at(temp, i));
-      return s ? { ...s, rain: at(rain, i) ?? 0, temp: at(temp, i)! } : null;
+      const s = hourSnow(at(snow, i), at(temp, i), at(rain, i));
+      return s ? { ...s, temp: at(temp, i)! } : null;
     });
   });
   const perModelDay: (ModelDay | null)[][] = perModelHour.map((hours) =>
@@ -397,10 +454,13 @@ async function fetchFresh(resort: Resort): Promise<ResortForecast> {
   /* ---- ensemble: per hour mean, per member per snow day ---- */
   const ensHour = new Map<string, { cm: number; swe: number; rain: number }>();
   const ensMemberDay = new Map<string, number[]>(); // date → per-member snow cm
+  const ensMemberPeriod = new Map<string, number[]>(); // period key → sorted per-member snow cm
   if (ens?.time?.length) {
     const members = Object.keys(ens).filter((k) => /^snowfall(_member\d+)?$/.test(k));
     const memberDay: Map<string, number>[] = members.map(() => new Map());
     const memberDayHours: Map<string, number>[] = members.map(() => new Map());
+    const memberPer: Map<string, number>[] = members.map(() => new Map());
+    const memberPerHours: Map<string, number>[] = members.map(() => new Map());
     ens.time.forEach((t, i) => {
       let cm = 0;
       let swe = 0;
@@ -408,15 +468,18 @@ async function fetchFresh(resort: Resort): Promise<ResortForecast> {
       let n = 0;
       members.forEach((key, m) => {
         const sfx = key.slice('snowfall'.length);
-        const s = hourSnow(at(ens![key], i), at(ens![`temperature_2m${sfx}`], i));
+        const s = hourSnow(at(ens![key], i), at(ens![`temperature_2m${sfx}`], i), at(ens![`rain${sfx}`], i));
         if (!s) return;
         n++;
         cm += s.cm;
         swe += s.swe;
-        rain += at(ens![`rain${sfx}`], i) ?? 0;
+        rain += s.rain;
         const d = snowDayOf(t);
         memberDay[m].set(d, (memberDay[m].get(d) ?? 0) + s.cm);
         memberDayHours[m].set(d, (memberDayHours[m].get(d) ?? 0) + 1);
+        const pk = periodOf(t);
+        memberPer[m].set(pk, (memberPer[m].get(pk) ?? 0) + s.cm);
+        memberPerHours[m].set(pk, (memberPerHours[m].get(pk) ?? 0) + 1);
       });
       if (n) ensHour.set(t, { cm: cm / n, swe: swe / n, rain: rain / n });
     });
@@ -425,6 +488,13 @@ async function fetchFresh(resort: Resort): Promise<ResortForecast> {
         .map((md, m) => ((memberDayHours[m].get(d) ?? 0) >= MIN_HOURS_PER_DAY ? md.get(d)! : null))
         .filter((v): v is number => v != null);
       if (vals.length >= members.length / 2) ensMemberDay.set(d, vals);
+    }
+    const pkeys = new Set(memberPer.flatMap((mp) => [...mp.keys()]));
+    for (const pk of pkeys) {
+      const vals = memberPer
+        .map((mp, m) => ((memberPerHours[m].get(pk) ?? 0) >= 10 ? mp.get(pk)! : null))
+        .filter((v): v is number => v != null);
+      if (vals.length >= members.length / 2) ensMemberPeriod.set(pk, vals.sort((a, b) => a - b));
     }
   }
 
@@ -483,6 +553,31 @@ async function fetchFresh(resort: Resort): Promise<ResortForecast> {
 
   /* ---- daily ---- */
   const base = resort.baseElevation ?? resort.forecastElevation - 700;
+  /*
+   * Snow level = freezing level − 300 m. Open-Meteo's freezing level comes from
+   * the model's coarse terrain while the temperature is corrected to the real
+   * forecast elevation, so they can disagree by 300 m+ (−3 °C at 1,950 m but a
+   * 1,740 m freezing level). Take the lower of the model value and the one the
+   * point's own temperature implies (standard lapse rate 6.5 °C/km).
+   */
+  const snowLevelOf = (x: HourlyPoint): number | null => {
+    const fromTemp = x.tempC != null ? resort.forecastElevation + x.tempC / 0.0065 : null;
+    const fl =
+      x.freezingLevelM != null && fromTemp != null ? Math.min(x.freezingLevelM, fromTemp) : (x.freezingLevelM ?? fromTemp);
+    return fl != null ? fl - SNOW_LEVEL_BELOW_FREEZING_M : null;
+  };
+  const isMixed = (hs: HourlyPoint[]): boolean => {
+    let mixedMm = 0;
+    let precipMm = 0;
+    for (const x of hs) {
+      const precip = x.sweMm + x.rainMm;
+      precipMm += precip;
+      if (precip < 0.1) continue;
+      const snowLevel = snowLevelOf(x);
+      if (x.rainMm >= 0.1 || (snowLevel != null && snowLevel > base)) mixedMm += precip;
+    }
+    return mixedMm >= MIXED_DAY_MM && mixedMm >= MIXED_DAY_SHARE * precipMm;
+  };
   const wdIndex = new Map(wd.time.map((d, i) => [d, i]));
   const freezingByDay = new Map<string, number>();
   {
@@ -517,15 +612,7 @@ async function fetchFresh(resort: Resort): Promise<ResortForecast> {
       lo = (1 - w) * lo + w * pct(sorted, 0.1);
       hi = (1 - w) * hi + w * pct(sorted, 0.9);
     }
-    let mixedMm = 0;
-    let precipMm = 0;
-    for (const x of hs) {
-      const precip = x.sweMm + x.rainMm;
-      precipMm += precip;
-      if (precip < 0.1) continue;
-      const snowLevel = x.freezingLevelM != null ? x.freezingLevelM - SNOW_LEVEL_BELOW_FREEZING_M : null;
-      if (x.rainMm >= 0.1 || (snowLevel != null && snowLevel > base)) mixedMm += precip;
-    }
+    const mixed = isMixed(hs);
     let windSnow = 0;
     for (const x of hs) windSnow += (x.windKmh ?? 0) * x.snowCm;
     const wi = wdIndex.get(d);
@@ -538,7 +625,7 @@ async function fetchFresh(resort: Resort): Promise<ResortForecast> {
       snowMaxCm: Math.max(hi, snowCm),
       sweMm: hs.reduce((a, x) => a + x.sweMm, 0),
       rainMm: hs.reduce((a, x) => a + x.rainMm, 0),
-      mixed: mixedMm >= MIXED_DAY_MM && mixedMm >= MIXED_DAY_SHARE * precipMm,
+      mixed,
       tMinC: mean(ds.map((x) => x.tMin)),
       tMaxC: mean(ds.map((x) => x.tMax)),
       snowWindKmh: snowCm > 0 ? windSnow / snowCm : 0,
@@ -576,6 +663,67 @@ async function fetchFresh(resort: Resort): Promise<ResortForecast> {
 
   // Keep hourly from the first past day 00:00 (enough for past powder quality).
   const firstKept = h.time.findIndex((t) => t.slice(0, 10) >= (pastDays[0]?.date ?? today));
+  /* ---- 12-hour periods (today 06:00 → end of the 15 forecast days) ---- */
+  const periods: Period[] = [];
+  {
+    const hoursOfPer = new Map<string, number[]>();
+    const order: string[] = [];
+    h.time.forEach((t, i) => {
+      if (t < `${today}T06:00`) return;
+      const pk = periodOf(t);
+      if (!hoursOfPer.has(pk)) {
+        hoursOfPer.set(pk, []);
+        order.push(pk);
+      }
+      hoursOfPer.get(pk)!.push(i);
+    });
+    const lastDate = days[Math.min(14, days.length - 1)]?.date ?? today;
+    for (const pk of order) {
+      const date = pk.slice(0, 10);
+      if (date > lastDate) break;
+      const idx = hoursOfPer.get(pk)!;
+      if (idx.length < 10) continue;
+      const hs = idx.map((i) => hourly[i]);
+      const snowCm = hs.reduce((a, x) => a + x.snowCm, 0);
+      const swe = hs.reduce((a, x) => a + x.sweMm, 0);
+      // Range: per-model period totals near term; ensemble 10–90% where it's weighted in.
+      const modelTotals = perModelHour
+        .map((mh) => {
+          const got = idx.map((i) => mh[i]);
+          return got.every((x) => x !== null) ? got.reduce((a, x) => a + x!.cm, 0) : null;
+        })
+        .filter((v): v is number => v != null);
+      // Half the model spread around the blend (one dry model shouldn't drag the low end to 0).
+      let lo = modelTotals.length ? snowCm - 0.5 * (snowCm - Math.min(...modelTotals)) : snowCm;
+      let hi = modelTotals.length ? snowCm + 0.5 * (Math.max(...modelTotals) - snowCm) : snowCm;
+      const w = weightOf(snowDayOf(h.time[idx[0]]));
+      const em = ensMemberPeriod.get(pk);
+      if (em && w > 0) {
+        lo = (1 - w) * lo + w * pct(em, 0.25);
+        hi = (1 - w) * hi + w * pct(em, 0.75);
+      }
+      const night = pk.endsWith('N');
+      const temps = hs.map((x) => x.tempC).filter((v): v is number => v != null);
+      const winds = hs.map((x) => x.windKmh).filter((v): v is number => v != null);
+      const gusts = hs.map((x) => x.gustKmh).filter((v): v is number => v != null);
+      const codes = hs.map((x) => x.weatherCode).filter((v): v is number => v != null);
+      periods.push({
+        date,
+        night,
+        snowCm,
+        snowLoCm: Math.min(lo, snowCm),
+        snowHiCm: Math.max(hi, snowCm),
+        ratio: swe > 0.1 && snowCm >= 0.1 ? (snowCm * 10) / swe : null,
+        rainMm: hs.reduce((a, x) => a + x.rainMm, 0),
+        mixed: isMixed(hs),
+        tempC: temps.length ? (night ? Math.min(...temps) : Math.max(...temps)) : null,
+        windKmh: winds.length ? Math.max(...winds) : null,
+        gustKmh: gusts.length ? Math.max(...gusts) : null,
+        weatherCode: periodCode(codes),
+      });
+    }
+  }
+
   const forecast: ResortForecast = {
     resortId: resort.id,
     fetchedAt: Date.now(),
@@ -596,6 +744,7 @@ async function fetchFresh(resort: Resort): Promise<ResortForecast> {
     })),
     perModel,
     ensMembers: ensMembers.map((row) => row.map(round)),
+    periods: periods.map((x) => ({ ...x, snowCm: round(x.snowCm), snowLoCm: round(x.snowLoCm), snowHiCm: round(x.snowHiCm) })),
   };
   writeCache(resort, forecast);
   return forecast;
