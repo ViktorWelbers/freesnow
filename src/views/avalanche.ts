@@ -83,7 +83,14 @@ export function avyPanel(a: AvyInfo | null | undefined, today: string): string {
       ? `Rating for the bulletin valid until 17:00 on ${a.current.date}.`
       : '';
   const days = [a.today, a.tomorrow].filter((d) => d?.max);
+  const texts = [
+    b?.activity ? `<div class="avy-text"><div class="avy-sub">Danger description</div><p>${paras(b.activity)}</p></div>` : '',
+    b?.snowpack ? `<div class="avy-text"><div class="avy-sub">Snowpack</div><p>${paras(b.snowpack)}</p></div>` : '',
+  ].filter(Boolean);
   const problems = b?.problems.filter((p) => p.type !== 'no_distinct_avalanche_problem' && p.type !== 'favourable_situation') ?? [];
+  // Two texts: their own row below, side by side. One text (e.g. Swiss bulletins
+  // with snowpack only): fill the left column under the danger levels instead.
+  const textsBelow = texts.length > 1 || !problems.length;
   return `<div class="panel" id="avalanche">
       ${head(`<span class="muted sm">region ${esc(a.regionId)}</span>`)}
       <div class="avy-body${problems.length ? '' : ' single'}">
@@ -92,6 +99,7 @@ export function avyPanel(a: AvyInfo | null | undefined, today: string): string {
       ${b?.bands.length && b.bands.length > 1 ? `<div class="avy-bands">${b.bands.map((x) => `<span>${avyBadge(x.level)} ${esc(x.elevation)}</span>`).join('')}</div>` : ''}
       ${b?.highlights ? `<p class="avy-hl">${esc(b.highlights)}</p>` : ''}
       ${b?.tendency ? `<p class="muted sm">Tendency: ${esc(b.tendency)}</p>` : ''}
+      ${textsBelow ? '' : texts.join('')}
       <div class="links">
         <a class="btn sm" href="${a.officialUrl}" target="_blank" rel="noopener">${icon.mountain(16)} Full bulletin ${icon.external(12)}</a>
       </div>
@@ -111,10 +119,7 @@ export function avyPanel(a: AvyInfo | null | undefined, today: string): string {
           : ''
       }
       </div>
-      ${b?.activity || b?.snowpack ? `<div class="avy-texts">
-        ${b?.activity ? `<div class="avy-text"><div class="avy-sub">Danger description</div><p>${paras(b.activity)}</p></div>` : ''}
-        ${b?.snowpack ? `<div class="avy-text"><div class="avy-sub">Snowpack</div><p>${paras(b.snowpack)}</p></div>` : ''}
-      </div>` : ''}
+      ${textsBelow ? `<div class="avy-texts">${texts.join('')}</div>` : ''}
       <p class="muted sm avy-src">${source} Unofficial automated summary of the warning service's bulletin (via EAWS) for region ${esc(a.regionId)}. It may be outdated or wrong: always read the full official bulletin. <a href="#/terms">Terms &amp; disclaimer</a></p>
     </div>`;
 }
