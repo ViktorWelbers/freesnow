@@ -147,7 +147,7 @@ function detailBody(r: Resort, f: ResortForecast): string {
     <div class="grid-2">
       ${avyPanel(avy, today)}
       <div class="panel">
-        <div class="panel-head"><h2>Storm outlook</h2><span class="muted sm">next 15 days</span></div>
+        <div class="panel-head"><h2>Upcoming snow</h2><span class="muted sm">next 15 days</span></div>
         ${outlook}
       </div>
     </div>

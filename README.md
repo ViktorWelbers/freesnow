@@ -11,13 +11,13 @@ Built on open weather-model data. Everything runs in the browser, with no backen
   - *Daily Snow*: daily numbers
   - *Powder*: Great / Good / Fair for morning, midday and afternoon
   - *Weather*: icon, high/low, wind and freezing level for 10 days
-- Per card: current conditions, base depth, last 5 days of snow, next storm.
+- Per card: current conditions, base depth, last 5 days of snow, next snowfall.
   Edit mode to reorder or remove resorts. Refresh.
 - **Avalanche danger**: the current EAWS danger level on every card, and on
   the resort page a banner plus a panel with today and tomorrow, elevation
   split, avalanche problems with aspects, and a link to the full bulletin.
-- **Resort page**: past 5 days plus 15-day chart, powder rating strip, storm
-  outlook with its best powder window, 72-hour hourly chart, a day/night
+- **Resort page**: past 5 days plus 15-day chart, powder rating strip, upcoming
+  snowfalls with their best powder window, 72-hour hourly chart, a day/night
   forecast (12-hour snowfall with likely range, snow ratio, temperature,
   sky), a daily details table, a
   comparison of the individual models and the ensemble, and a manual
