@@ -5,7 +5,7 @@ import { state } from '../state';
 import { isFavorite } from '../storage';
 import { ago, cm, elev, esc, flagTile, monthDay, relDay, resortMeta, temp } from '../ui/format';
 import { icon, wxIcon, wxKind, WX_LABEL } from '../ui/icons';
-import { baseDepth, dailyBars, hourlyChart, legendHTML, periodTable, powderLegendHTML, powderStrip, windCell } from './components';
+import { baseDepth, dailyBars, hourlyChart, legendHTML, periodTable, powderLegendHTML, powderStrip, windCell, windLegendHTML, windStrip } from './components';
 import { avyBanner, avyPanel } from './avalanche';
 
 export function detailView(r: Resort | undefined): string {
@@ -142,6 +142,12 @@ function detailBody(r: Resort, f: ResortForecast): string {
       <div class="panel-head"><h2>Powder</h2>${powderLegendHTML()}</div>
       <p class="muted sm panel-note">Three bars per day: first chair → morning, midday, afternoon → last chair. Rated from fresh snow since 16:00 the evening before, snow density, wind, temperature, rain and the prior 3 days' snow. Tap or hover a day for the reasons.</p>
       ${powderStrip(f, f.days.slice(0, 15), { past: f.pastDays })}
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h2>Wind</h2>${windLegendHTML()}</div>
+      <p class="muted sm panel-note">Bar = strongest gust, inner bar = strongest average wind at ${elev(r.forecastElevation)}; dashed line = 60 km/h gusts, where lifts start to slow or pause. Ridges are usually windier. Tap a day for the numbers.</p>
+      ${windStrip(f.days.slice(0, 15), { past: f.pastDays })}
     </div>
 
     <div class="grid-2">

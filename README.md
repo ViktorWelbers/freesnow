@@ -16,7 +16,7 @@ Built on open weather-model data. Everything runs in the browser, with no backen
 - **Avalanche danger**: the current EAWS danger level on every card, and on
   the resort page a banner plus a panel with today and tomorrow, elevation
   split, avalanche problems with aspects, and a link to the full bulletin.
-- **Resort page**: past 5 days plus 15-day chart, powder rating strip, upcoming
+- **Resort page**: past 5 days plus 15-day chart, powder rating strip, wind strip (gusts and what they mean for the lifts), upcoming
   snowfalls with their best powder window, 72-hour hourly chart, a day/night
   forecast (12-hour snowfall with likely range, snow ratio, temperature,
   sky), a daily details table, a

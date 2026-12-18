@@ -1695,6 +1695,48 @@ table.models tr.blend td {
   color: #ff6b5b;
 }
 
+.wind-bars {
+  position: relative;
+}
+.wbar {
+  position: relative;
+  border-radius: 5px 5px 0 0;
+  overflow: hidden;
+}
+.wbar i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.28);
+}
+.w-bg-calm {
+  background: #4a515c;
+}
+.w-bg-breezy {
+  background: #8a93a0;
+}
+.w-bg-windy {
+  background: #f5c542;
+}
+.w-bg-stormy {
+  background: #ff6b5b;
+}
+.bar-val.w-windy {
+  color: #f5c542;
+}
+.bar-val.w-stormy {
+  color: #ff6b5b;
+}
+.wind-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px dashed rgba(245, 197, 66, 0.45);
+  pointer-events: none;
+  z-index: 1;
+}
+
 /* ---------------- welcome dialog ---------------- */
 
 body.modal-open {

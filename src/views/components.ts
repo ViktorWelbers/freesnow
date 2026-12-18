@@ -264,3 +264,47 @@ export function windCell(meanKmh: number | null, gustKmh: number | null): string
   const lvl = windLevel(meanKmh, gustKmh);
   return `<span class="wind-cell"><span>${Math.round(meanKmh)} km/h${gustKmh != null ? `<span class="muted">, gusts ${Math.round(gustKmh)}</span>` : ''}</span>${lvl === 'calm' ? '' : `<span class="wind-tag w-${lvl}">${WIND_LABEL[lvl]}</span>`}</span>`;
 }
+
+/* ---------------- wind strip (resort page) ---------------- */
+
+export function windLegendHTML(): string {
+  return `<div class="legend">
+    <span class="lg"><i class="sw w-bg-breezy"></i>Breezy</span>
+    <span class="lg"><i class="sw w-bg-windy"></i>Lift holds possible</span>
+    <span class="lg"><i class="sw w-bg-stormy"></i>Lift closures likely</span>
+  </div>`;
+}
+
+/**
+ * One column per day, same axis as Snow Totals and Powder: the bar is the
+ * strongest gust, the darker inner bar the strongest average wind, the color
+ * what it means for the lifts. A dashed line marks 60 km/h gusts.
+ */
+export function windStrip(days: DailySnow[], opts: { past?: DailySnow[]; heightPx?: number } = {}): string {
+  const past = opts.past ?? [];
+  const all = [...past, ...days];
+  const H = opts.heightPx ?? 64;
+  const scale = Math.max(90, ...all.map((d) => d.gustMaxKmh ?? 0));
+  const px = (v: number) => Math.max(2, Math.round((Math.min(v, scale) / scale) * H));
+  const cols = all
+    .map((d, i) => {
+      if (d.windMaxKmh == null) return `<div class="bar-col${i < past.length ? ' past' : ''}"></div>`;
+      const g = d.gustMaxKmh ?? d.windMaxKmh;
+      const lvl = windLevel(d.windMaxKmh, d.gustMaxKmh);
+      const tip = `${weekdayShort(d.date)} ${monthDay(d.date)} · wind up to ${Math.round(d.windMaxKmh)} km/h, gusts ${Math.round(g)} km/h${lvl === 'calm' ? '' : ` · ${WIND_LABEL[lvl]}`}`;
+      const val = lvl === 'windy' || lvl === 'stormy' ? `<span class="bar-val w-${lvl}">${Math.round(g)}</span>` : '';
+      return `<div class="bar-col wind-col${i < past.length ? ' past' : ''}" tabindex="0" data-tip="${esc(tip)}">
+          ${val}<div class="wbar w-bg-${lvl}" style="height:${px(g)}px"><i style="height:${px(d.windMaxKmh)}px"></i></div>
+        </div>`;
+    })
+    .join('');
+  const labels = all.map((d, i) => dayLabel(d, i < past.length)).join('');
+  return `<div class="bars-wrap" style="--n:${all.length}">
+      ${past.length ? `<div class="today-mark" style="left:${(past.length / all.length) * 100}%"><span>Today</span></div>` : ''}
+      <div class="bars wind-bars" style="height:${H + 16}px">
+        <div class="wind-line" style="bottom:${px(60)}px"></div>
+        ${cols}
+      </div>
+      <div class="bar-days">${labels}</div>
+    </div>`;
+}
