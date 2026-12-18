@@ -1646,6 +1646,10 @@ table.models tr.blend td {
 
 /* ---------------- day / night table ---------------- */
 
+.side-stack {
+  min-width: 0;
+}
+
 .grid-2.wide-left {
   grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
   align-items: start;
@@ -1792,7 +1796,11 @@ details.more-days h2 {
 
 @media (max-width: 760px) {
   .grid-2,
-  .grid-2.wide-left {
+  .side-stack {
+  min-width: 0;
+}
+
+.grid-2.wide-left {
     grid-template-columns: 1fr;
   }
   .avy-banner-more {

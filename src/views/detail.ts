@@ -144,14 +144,10 @@ function detailBody(r: Resort, f: ResortForecast): string {
     </div>
 
     <div class="grid-2">
+      ${avyPanel(avy, today)}
       <div class="panel">
         <div class="panel-head"><h2>Storm outlook</h2><span class="muted sm">next 15 days</span></div>
         ${outlook}
-      </div>
-      <div class="panel">
-        <div class="panel-head"><h2>Base depth</h2><span class="muted sm">override the model with a reported value</span></div>
-        <p class="muted sm">Modeled depth at ${elev(r.forecastElevation)} is <b>${Math.round(f.currentSnowDepthM * 100)} cm</b>. Resorts report measured depths — enter one to use it everywhere.</p>
-        ${baseEditor}
       </div>
     </div>
 
@@ -166,18 +162,12 @@ function detailBody(r: Resort, f: ResortForecast): string {
         ${periodTable(f.periods, f.hourly, today)}
         <p class="muted sm panel-note">Snow ratio = cm of snow per cm of water: 8:1 is wet and heavy, 15:1 and up is light, dry powder. The range is where the models (and from day 8 the ensemble) mostly agree; tap a bar for details.</p>
       </div>
-      ${avyPanel(avy, today)}
-    </div>
-
-    <details class="panel more-days">
-      <summary><h2>Daily details</h2><span class="muted sm">rain, wind, freezing level, sun</span></summary>
-      <div class="table-scroll"><table class="daily">
-        <thead><tr><th>Day</th><th></th><th class="num">Hi / Lo</th><th class="num">Snow cm <span class="muted">range</span></th><th>Type</th><th>Powder</th><th class="num">Rain mm</th><th class="num">Wind <span class="muted">gust</span></th><th class="num">0° line</th><th class="num">Precip</th><th class="num">Sun</th></tr></thead>
-        <tbody>${rows}</tbody>
-      </table></div>
-    </details>
-
-    <div class="grid-2">
+      <div class="side-stack">
+      <div class="panel">
+        <div class="panel-head"><h2>Base depth</h2><span class="muted sm">override the model with a reported value</span></div>
+        <p class="muted sm">Modeled depth at ${elev(r.forecastElevation)} is <b>${Math.round(f.currentSnowDepthM * 100)} cm</b>. Resorts report measured depths — enter one to use it everywhere.</p>
+        ${baseEditor}
+      </div>
       <div class="panel">
         <div class="panel-head"><h2>Model comparison</h2><span class="muted sm">new snow, cm</span></div>
         <table class="models">
@@ -202,7 +192,16 @@ function detailBody(r: Resort, f: ResortForecast): string {
           ${r.custom ? `<button class="btn sm danger" data-action="delete-custom" data-id="${r.id}">${icon.trash()} Delete location</button>` : ''}
         </div>
       </div>
-    </div>`;
+      </div>
+    </div>
+
+    <details class="panel more-days">
+      <summary><h2>Daily details</h2><span class="muted sm">rain, wind, freezing level, sun</span></summary>
+      <div class="table-scroll"><table class="daily">
+        <thead><tr><th>Day</th><th></th><th class="num">Hi / Lo</th><th class="num">Snow cm <span class="muted">range</span></th><th>Type</th><th>Powder</th><th class="num">Rain mm</th><th class="num">Wind <span class="muted">gust</span></th><th class="num">0° line</th><th class="num">Precip</th><th class="num">Sun</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table></div>
+    </details>`;
 }
 
 /** "Great Fri morning" for a storm (its days + the morning after). */
