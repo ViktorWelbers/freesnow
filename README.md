@@ -107,6 +107,10 @@ src/ui/*.ts            formatting, flags, SVG icons
 
 ## Disclaimer
 
+On first launch the app shows a short disclaimer that must be accepted
+(`AVY_TERMS_VERSION` in `src/storage.ts`; bump it to ask again after material
+changes). The full text is at `#/terms` (`src/views/terms.ts`).
+
 FreeSnow is an independent personal project. It is not affiliated with or
 endorsed by any commercial snow-forecast service. Forecasts are automated model
 estimates without human review. The avalanche section is a summary of the

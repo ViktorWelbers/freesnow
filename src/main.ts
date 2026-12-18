@@ -4,6 +4,8 @@ import { fetchAvalanche } from './avalanche';
 import type { Resort } from './resorts';
 import { setTab, state, type Tab } from './state';
 import {
+  ackAvalanche,
+  hasAckedAvalanche,
   deleteCustomResort,
   findResort,
   getFavorites,
@@ -16,6 +18,8 @@ import { icon } from './ui/icons';
 import { detailView } from './views/detail';
 import { exploreView } from './views/explore';
 import { favoritesView } from './views/favorites';
+import { termsView } from './views/terms';
+import { welcomeDialog } from './views/welcome';
 
 const app = document.querySelector<HTMLDivElement>('#app')!;
 let lastUpdated: number | null = null;
@@ -37,12 +41,13 @@ window.addEventListener('appinstalled', () => {
 
 /* ---------------- routing ---------------- */
 
-type Route = { name: 'favorites' } | { name: 'resort'; id: string } | { name: 'explore' };
+type Route = { name: 'favorites' } | { name: 'resort'; id: string } | { name: 'explore' } | { name: 'terms' };
 
 function route(): Route {
   const h = location.hash.replace(/^#\/?/, '');
   if (h.startsWith('resort/')) return { name: 'resort', id: decodeURIComponent(h.slice(7)) };
   if (h === 'explore') return { name: 'explore' };
+  if (h === 'terms') return { name: 'terms' };
   const tab = /[?&]tab=(summary|forecast|powder|weather)/.exec(h)?.[1] as Tab | undefined;
   if (tab && tab !== state.tab) setTab(tab);
   return { name: 'favorites' };
@@ -112,6 +117,7 @@ function shell(content: string, active: Route['name']): string {
     <footer class="foot">
       Forecast data <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>, avalanche danger <a href="https://www.avalanches.org/" target="_blank" rel="noopener">EAWS</a>
       (ECMWF, GFS, ICON, UKMO, Météo-France, GEM blend). Snow quality and totals are model estimates.
+      Not for avalanche or safety decisions. <a href="#/terms">Terms &amp; disclaimer</a>
     </footer>`;
 }
 
@@ -122,8 +128,11 @@ function render(): void {
   let content: string;
   if (r.name === 'resort') content = detailView(findResort(r.id));
   else if (r.name === 'explore') content = exploreView();
+  else if (r.name === 'terms') content = termsView();
   else content = favoritesView(favoriteResorts(), lastUpdated);
-  app.innerHTML = shell(content, r.name === 'resort' ? 'favorites' : r.name);
+  const gate = !hasAckedAvalanche() && r.name !== 'terms';
+  app.innerHTML = shell(content, r.name === 'resort' ? 'favorites' : r.name) + (gate ? welcomeDialog() : '');
+  document.body.classList.toggle('modal-open', gate);
   window.scrollTo(0, scrollY);
   if (focusedName) app.querySelector<HTMLInputElement>(`input[name="${focusedName}"]`)?.focus();
 }
@@ -138,7 +147,7 @@ function onRoute(): void {
     window.scrollTo(0, 0);
     if (res) void load([res]);
   } else {
-    document.title = r.name === 'explore' ? 'Explore · FreeSnow' : 'FreeSnow';
+    document.title = r.name === 'explore' ? 'Explore · FreeSnow' : r.name === 'terms' ? 'Terms · FreeSnow' : 'FreeSnow';
     render();
     window.scrollTo(0, 0);
     if (r.name === 'favorites') void load(favoriteResorts());
@@ -191,6 +200,10 @@ app.addEventListener('click', (e) => {
         installPrompt = null;
         render();
       });
+      break;
+    case 'ack-avy':
+      ackAvalanche();
+      render();
       break;
     case 'scroll-avy':
       document.getElementById('avalanche')?.scrollIntoView({ behavior: 'smooth', block: 'start' });

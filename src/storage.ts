@@ -95,3 +95,22 @@ export function setDepthOverride(id: string, cm: number | null): void {
   else all[id] = { cm, setAt: Date.now() };
   write(DEPTH_KEY, all);
 }
+
+/* ---------------- avalanche disclaimer ---------------- */
+
+/** Bump when the disclaimer text changes materially, so people confirm again. */
+export const AVY_TERMS_VERSION = 1;
+const AVY_ACK_KEY = 'fos:avy-ack';
+
+export function hasAckedAvalanche(): boolean {
+  try {
+    const v = JSON.parse(localStorage.getItem(AVY_ACK_KEY) ?? 'null') as { v: number } | null;
+    return v?.v === AVY_TERMS_VERSION;
+  } catch {
+    return false;
+  }
+}
+
+export function ackAvalanche(): void {
+  localStorage.setItem(AVY_ACK_KEY, JSON.stringify({ v: AVY_TERMS_VERSION, at: Date.now() }));
+}

@@ -1644,6 +1644,116 @@ table.models tr.blend td {
   fill: var(--text);
 }
 
+.avy-ack {
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  border-left: 3px solid #ff9900;
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+.avy-ack p {
+  margin: 0 0 0.6rem;
+}
+.avy-src a,
+.avy-ack a,
+.foot a[href='#/terms'] {
+  color: var(--text-2);
+  text-decoration: underline;
+}
+
+/* ---------------- welcome dialog ---------------- */
+
+body.modal-open {
+  overflow: hidden;
+}
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(5, 6, 8, 0.72);
+  backdrop-filter: blur(6px);
+}
+.modal {
+  width: min(30rem, 100%);
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  padding: 1.5rem;
+  border-radius: 18px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: var(--text-2);
+}
+.modal h2 {
+  margin: 0.4rem 0 0.5rem;
+  font-size: 1.3rem;
+  color: var(--text);
+}
+.modal p {
+  margin: 0 0 0.6rem;
+}
+.modal ul {
+  margin: 0 0 1.1rem;
+  padding-left: 1.1rem;
+}
+.modal li {
+  margin-bottom: 0.45rem;
+}
+.modal li b {
+  color: var(--text);
+}
+.modal-ico {
+  color: var(--accent);
+}
+.modal-ico svg {
+  width: 32px;
+  height: 32px;
+}
+.modal .btn.primary {
+  width: 100%;
+  justify-content: center;
+}
+.modal-terms {
+  display: block;
+  margin-top: 0.75rem;
+  text-align: center;
+  font-size: 0.82rem;
+  color: var(--muted);
+  text-decoration: underline;
+}
+
+/* ---------------- terms ---------------- */
+
+.prose {
+  max-width: 46rem;
+  line-height: 1.6;
+  font-size: 0.93rem;
+  color: var(--text-2);
+}
+.prose h2 {
+  margin: 1.25rem 0 0.4rem;
+  font-size: 1.05rem;
+  color: var(--text);
+}
+.prose h2:first-child {
+  margin-top: 0;
+}
+.prose ul {
+  padding-left: 1.2rem;
+}
+.prose li {
+  margin-bottom: 0.4rem;
+}
+.prose a {
+  color: var(--accent);
+}
+
 /* ---------------- day / night table ---------------- */
 
 .side-stack {
@@ -1796,11 +1906,7 @@ details.more-days h2 {
 
 @media (max-width: 760px) {
   .grid-2,
-  .side-stack {
-  min-width: 0;
-}
-
-.grid-2.wide-left {
+  .grid-2.wide-left {
     grid-template-columns: 1fr;
   }
   .avy-banner-more {

@@ -72,6 +72,13 @@ export function avyPanel(a: AvyInfo | null | undefined, today: string): string {
       <a class="btn sm" href="https://www.avalanches.org/" target="_blank" rel="noopener">avalanches.org ${icon.external(12)}</a></div>`;
   }
   const b = a.bulletin;
+  const fmt = (iso: string) =>
+    new Date(iso).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const source = b
+    ? `Bulletin published ${fmt(b.published)}, valid until ${fmt(b.validTo)}.`
+    : a.current
+      ? `Rating for the bulletin valid until 17:00 on ${a.current.date}.`
+      : '';
   const days = [a.today, a.tomorrow].filter((d) => d?.max);
   const problems = b?.problems.filter((p) => p.type !== 'no_distinct_avalanche_problem' && p.type !== 'favourable_situation') ?? [];
   return `<div class="panel" id="avalanche">
@@ -96,6 +103,6 @@ export function avyPanel(a: AvyInfo | null | undefined, today: string): string {
       <div class="links">
         <a class="btn sm" href="${a.officialUrl}" target="_blank" rel="noopener">${icon.mountain(16)} Full bulletin ${icon.external(12)}</a>
       </div>
-      <p class="muted sm">From the official avalanche warning service via EAWS. This is a summary — read the full bulletin and get proper training before going off-piste.</p>
+      <p class="muted sm avy-src">${source} Unofficial automated summary of the warning service's bulletin (via EAWS) for region ${esc(a.regionId)}. It may be outdated or wrong: always read the full official bulletin. <a href="#/terms">Terms &amp; disclaimer</a></p>
     </div>`;
 }
