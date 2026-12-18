@@ -5,7 +5,7 @@ import { state } from '../state';
 import { isFavorite } from '../storage';
 import { ago, cm, elev, esc, flagTile, monthDay, relDay, resortMeta, temp } from '../ui/format';
 import { icon, wxIcon, wxKind, WX_LABEL } from '../ui/icons';
-import { baseDepth, dailyBars, hourlyChart, legendHTML, periodTable, powderLegendHTML, powderStrip } from './components';
+import { baseDepth, dailyBars, hourlyChart, legendHTML, periodTable, powderLegendHTML, powderStrip, windCell } from './components';
 import { avyBanner, avyPanel } from './avalanche';
 
 export function detailView(r: Resort | undefined): string {
@@ -96,7 +96,7 @@ function detailBody(r: Resort, f: ResortForecast): string {
         <td>${c === 'none' ? '<span class="muted">—</span>' : `<span class="pill bg-${c}">${c === 'purple' ? 'Mixed' : c === 'orange' ? '15 cm+' : 'Snow'}</span>`}</td>
         <td>${pq ? `<span class="pill pqbg-${pq}">${POWDER_LABEL[pq]}</span>` : '–'}</td>
         <td class="num">${d.rainMm >= 0.5 ? `${d.rainMm.toFixed(1)}` : '<span class="muted">–</span>'}</td>
-        <td class="num">${d.windMaxKmh != null ? Math.round(d.windMaxKmh) : '–'} <span class="muted">${d.gustMaxKmh != null ? Math.round(d.gustMaxKmh) : ''}</span></td>
+        <td>${windCell(d.windMaxKmh, d.gustMaxKmh)}</td>
         <td class="num">${d.freezingLevelM != null ? elev(Math.round(d.freezingLevelM / 50) * 50) : '–'}</td>
         <td class="num">${d.precipProb != null ? `${Math.round(d.precipProb)}%` : '–'}</td>
         <td class="num">${d.sunshineH != null ? `${d.sunshineH.toFixed(0)} h` : '–'}</td>
@@ -199,7 +199,7 @@ function detailBody(r: Resort, f: ResortForecast): string {
     <details class="panel more-days">
       <summary><h2>Daily details</h2><span class="muted sm">rain, wind, freezing level, sun</span></summary>
       <div class="table-scroll"><table class="daily">
-        <thead><tr><th>Day</th><th></th><th class="num">Hi / Lo</th><th class="num">Snow cm <span class="muted">range</span></th><th>Type</th><th>Powder</th><th class="num">Rain mm</th><th class="num">Wind <span class="muted">gust</span></th><th class="num">0° line</th><th class="num">Precip</th><th class="num">Sun</th></tr></thead>
+        <thead><tr><th>Day</th><th></th><th class="num">Hi / Lo</th><th class="num">Snow cm <span class="muted">range</span></th><th>Type</th><th>Powder</th><th class="num">Rain mm</th><th>Wind</th><th class="num">0° line</th><th class="num">Precip</th><th class="num">Sun</th></tr></thead>
         <tbody>${rows}</tbody>
       </table></div>
     </details>`;

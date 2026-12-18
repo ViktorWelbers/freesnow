@@ -203,13 +203,14 @@ export function periodTable(periods: Period[], hourly: HourlyPoint[], today: str
     const hi = Math.max(Math.round(p.snowHiCm), lo + 1);
     const amount = has ? `${lo}–${hi} cm` : '0 cm';
     const w = Math.max(3, Math.round((p.snowCm / scale) * 100));
-    const windy = (p.gustKmh ?? 0) >= 50 || (p.windKmh ?? 0) >= 35;
+    const wl = windLevel(p.windKmh, p.gustKmh);
+    const windy = wl === 'windy' || wl === 'stormy';
     const tip = [
       `${p.night ? 'Night 18–06' : 'Day 06–18'}`,
       has ? `best guess ${cm(p.snowCm)} cm` : 'no snow',
       p.rainMm >= 0.5 ? `${p.rainMm.toFixed(1)} mm rain` : '',
       p.mixed ? 'rain/mixed on the lower mountain' : '',
-      p.windKmh != null ? `wind ${Math.round(p.windKmh)} km/h, gusts ${Math.round(p.gustKmh ?? 0)}` : '',
+      p.windKmh != null ? `wind ${Math.round(p.windKmh)} km/h, gusts ${Math.round(p.gustKmh ?? 0)}${windy ? ` (${WIND_LABEL[wl].toLowerCase()})` : ''}` : '',
     ]
       .filter(Boolean)
       .join(' · ');
@@ -219,7 +220,7 @@ export function periodTable(periods: Period[], hourly: HourlyPoint[], today: str
     return `<tr class="${first ? 'first' : ''}${p.night ? ' night' : ''}">
       ${first ? `<th class="pd" rowspan="${n}"><b>${isToday ? 'Today' : weekdayShort(p.date)}</b><span>${dayOfMonth(p.date)}</span></th>` : ''}
       <td class="pt">${temp(p.tempC)}</td>
-      <td class="pw"><span class="pw-in">${wxIcon(p.weatherCode, 20, !p.night)}${windy ? `<span class="pwind" title="windy">${icon.wind(14)}</span>` : ''}</span></td>
+      <td class="pw"><span class="pw-in">${wxIcon(p.weatherCode, 20, !p.night)}${windy ? `<span class="pwind w-${wl}" title="${WIND_LABEL[wl]}: gusts ${Math.round(p.gustKmh ?? 0)} km/h">${icon.wind(14)}</span>` : ''}</span></td>
       <td class="pq">${pq ? `<span class="pq-dot pq-${pq}" title="Powder: ${POWDER_LABEL[pq]}"></span>` : ''}</td>
       <td class="pr${has ? ` t-${c}` : ' muted'}">${has && p.ratio ? `${Math.round(p.ratio)}:1` : '--'}</td>
       <td class="ps" data-tip="${esc(tip)}" tabindex="0"><div class="ps-in"><span class="pbar c-${c}" style="width:${has ? w : 0}%"></span><span class="pamt${has ? ` t-${c}` : ''}">${amount}</span></div></td>
@@ -230,4 +231,36 @@ export function periodTable(periods: Period[], hourly: HourlyPoint[], today: str
       <thead><tr><th></th><th>Temp</th><th></th><th title="Best powder of the day">Pow</th><th>Snow<br>ratio</th><th>12-hr snowfall</th></tr></thead>
       <tbody>${body}</tbody>
     </table>`;
+}
+
+/* ---------------- wind ---------------- */
+
+export type WindLevel = 'calm' | 'breezy' | 'windy' | 'stormy';
+
+/**
+ * What the wind means for skiing, mostly from gusts (lifts react to peaks):
+ * under 40 km/h nothing to note; 40–60 noticeably windy; from 60 lifts may run
+ * slower or pause; from 80 exposed chairlifts and gondolas often close.
+ */
+export function windLevel(meanKmh: number | null, gustKmh: number | null): WindLevel {
+  const g = gustKmh ?? (meanKmh ?? 0) * 1.6;
+  const m = meanKmh ?? 0;
+  if (g >= 80 || m >= 50) return 'stormy';
+  if (g >= 60 || m >= 35) return 'windy';
+  if (g >= 40 || m >= 20) return 'breezy';
+  return 'calm';
+}
+
+export const WIND_LABEL: Record<WindLevel, string> = {
+  calm: 'Light',
+  breezy: 'Breezy',
+  windy: 'Lift holds possible',
+  stormy: 'Lift closures likely',
+};
+
+/** "34 km/h, gusts 77" + what it means for the lifts. */
+export function windCell(meanKmh: number | null, gustKmh: number | null): string {
+  if (meanKmh == null) return '–';
+  const lvl = windLevel(meanKmh, gustKmh);
+  return `<span class="wind-cell"><span>${Math.round(meanKmh)} km/h${gustKmh != null ? `<span class="muted">, gusts ${Math.round(gustKmh)}</span>` : ''}</span>${lvl === 'calm' ? '' : `<span class="wind-tag w-${lvl}">${WIND_LABEL[lvl]}</span>`}</span>`;
 }

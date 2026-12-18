@@ -1671,6 +1671,30 @@ table.models tr.blend td {
   text-decoration: underline;
 }
 
+.wind-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  white-space: nowrap;
+}
+.wind-tag {
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+.wind-tag.w-calm,
+.wind-tag.w-breezy {
+  color: var(--muted);
+  font-weight: 500;
+}
+.wind-tag.w-windy,
+.pwind.w-windy {
+  color: #f5c542;
+}
+.wind-tag.w-stormy,
+.pwind.w-stormy {
+  color: #ff6b5b;
+}
+
 /* ---------------- welcome dialog ---------------- */
 
 body.modal-open {
