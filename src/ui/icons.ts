@@ -43,6 +43,8 @@ const MOON = '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>';
 const CLOUD = '<path d="M7 18h10a4 4 0 0 0 .6-8A6 6 0 0 0 6.2 11.5 3.3 3.3 0 0 0 7 18z"/>';
 const SMALL_SUN_CLOUD =
   '<path d="M8.5 3.5v1.3M3.5 8.5h1.3M5 5l.9.9M12 5l-.9.9"/><path d="M5.8 10.8A3.4 3.4 0 0 1 11.7 7.6"/><path d="M8.5 19.5h9a3.5 3.5 0 0 0 .5-7 5 5 0 0 0-9.6 1.4 2.8 2.8 0 0 0 .1 5.6z"/>';
+const SMALL_MOON_CLOUD =
+  '<path d="M11.6 8.4A3.9 3.9 0 0 1 6.6 3.4a4.2 4.2 0 0 0-1.9 6.9"/><path d="M8.5 19.5h9a3.5 3.5 0 0 0 .5-7 5 5 0 0 0-9.6 1.4 2.8 2.8 0 0 0 .1 5.6z"/>';
 const CLOUD_HI = '<path d="M7 14h10a4 4 0 0 0 .6-8A6 6 0 0 0 6.2 7.5 3.3 3.3 0 0 0 7 14z"/>';
 const RAIN = '<path d="M8 17l-1 3M12 17l-1 3M16 17l-1 3"/>';
 const SNOW = '<path d="M8 17.5v.01M12 19.5v.01M16 17.5v.01M10 21v.01M14 21v.01" stroke-width="2.6"/>';
@@ -79,7 +81,7 @@ export function wxIcon(code: number | null, size = 22, isDay = true): string {
   const k = wxKind(code);
   const body: Record<WxKind, string> = {
     clear: isDay ? SUN : MOON,
-    partly: SMALL_SUN_CLOUD,
+    partly: isDay ? SMALL_SUN_CLOUD : SMALL_MOON_CLOUD,
     cloudy: CLOUD,
     fog: CLOUD_HI + FOG,
     drizzle: CLOUD_HI + RAIN,
