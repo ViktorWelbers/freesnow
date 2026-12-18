@@ -19,6 +19,21 @@ import { favoritesView } from './views/favorites';
 const app = document.querySelector<HTMLDivElement>('#app')!;
 let lastUpdated: number | null = null;
 
+/* Android/desktop Chrome: offer "Install app" when the browser says we're installable. */
+interface InstallPrompt extends Event {
+  prompt(): Promise<void>;
+}
+let installPrompt: InstallPrompt | null = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  installPrompt = e as InstallPrompt;
+  render();
+});
+window.addEventListener('appinstalled', () => {
+  installPrompt = null;
+  render();
+});
+
 /* ---------------- routing ---------------- */
 
 type Route = { name: 'favorites' } | { name: 'resort'; id: string } | { name: 'explore' };
@@ -71,6 +86,7 @@ function shell(content: string, active: Route['name']): string {
         <nav class="nav">
           ${nav('#/', 'favorites', 'Favorites', icon.star(18))}
           ${nav('#/explore', 'explore', 'Explore', icon.search(18))}
+          ${installPrompt ? `<button class="nav-link install" data-action="install">${icon.download(18)}<span>Install</span></button>` : ''}
         </nav>
       </div>
     </header>
@@ -152,6 +168,12 @@ app.addEventListener('click', (e) => {
       if (r) void load([r], true);
       break;
     }
+    case 'install':
+      void installPrompt?.prompt().finally(() => {
+        installPrompt = null;
+        render();
+      });
+      break;
     case 'clear-depth':
       setDepthOverride(id!, null);
       render();

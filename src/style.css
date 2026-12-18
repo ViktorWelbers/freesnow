@@ -151,6 +151,13 @@ h3 {
   color: var(--text);
 }
 
+.nav-link.install {
+  border: 1px solid var(--accent);
+  background: transparent;
+  color: var(--accent);
+  cursor: pointer;
+}
+
 .nav-link.on {
   color: var(--accent);
   background: var(--accent-soft);

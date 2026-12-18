@@ -22,6 +22,7 @@ export const icon = {
   up: (s = 16) => svg('<path d="m6 15 6-6 6 6"/>', s),
   down: (s = 16) => svg('<path d="m6 9 6 6 6-6"/>', s),
   close: (s = 16) => svg('<path d="M6 6l12 12M18 6 6 18"/>', s),
+  download: (s = 16) => svg('<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>', s),
   plus: (s = 16) => svg('<path d="M12 5v14M5 12h14"/>', s),
   chevron: (s = 16) => svg('<path d="m9 6 6 6-6 6"/>', s),
   wind: (s = 14) => svg('<path d="M3 8h10a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7"/>', s),
