@@ -67,10 +67,11 @@ function detailBody(r: Resort, f: ResortForecast): string {
     ? `<ul class="storms">${storms
         .map(
           (s) => `<li><span class="storm-dot c-${s.color}"></span>
-            <b>${relDay(s.start, today)} ${monthDay(s.start)}${s.end !== s.start ? ` – ${relDay(s.end, today)} ${monthDay(s.end)}` : ''}</b>
-            <span class="muted">${s.endIdx - s.startIdx + 1} day${s.endIdx === s.startIdx ? '' : 's'}</span>
-            <span class="storm-amt t-${s.color}">${cm(s.totalCm)} cm</span>
-            <span class="muted">${stormPowder(f, s.startIdx, s.endIdx)}</span></li>`,
+            <div class="storm-main">
+              <b>${relDay(s.start, today)} ${monthDay(s.start)}${s.end !== s.start ? ` – ${relDay(s.end, today)} ${monthDay(s.end)}` : ''}</b>
+              <span class="muted sm">${s.endIdx - s.startIdx + 1} day${s.endIdx === s.startIdx ? '' : 's'} · ${stormPowder(f, s.startIdx, s.endIdx)}</span>
+            </div>
+            <span class="storm-amt t-${s.color}">${cm(s.totalCm)} cm</span></li>`,
         )
         .join('')}</ul>`
     : `<p class="muted">No significant snow (≥ 5 cm) in the next 15 days.</p>`;
