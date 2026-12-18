@@ -1,5 +1,5 @@
 import './style.css';
-import { fetchForecast, searchPlaces } from './api';
+import { fetchForecast, searchPlaces, suggestForecastElevation } from './api';
 import { fetchAvalanche } from './avalanche';
 import type { Resort } from './resorts';
 import { setTab, state, type Tab } from './state';
@@ -233,8 +233,31 @@ app.addEventListener('click', (e) => {
       break;
     case 'pick': {
       const pid = Number(el.dataset.pid);
-      state.explore.selected = state.explore.results.find((p) => p.id === pid) ?? null;
+      const sel = state.explore.results.find((p) => p.id === pid) ?? null;
+      state.explore.selected = sel;
+      state.explore.suggested = null;
       render();
+      if (sel)
+        void suggestForecastElevation(sel.lat, sel.lon, sel.elevation).then((s) => {
+          if (state.explore.selected !== sel || !s) return;
+          state.explore.suggested = s;
+          const input = app.querySelector<HTMLInputElement>('form[data-form="add"] input[name="elev"]');
+          // Only replace the number if the user hasn't typed their own.
+          if (input && input.dataset.touched !== '1') input.value = String(s.elevation);
+          const hint = app.querySelector<HTMLElement>('[data-hint="terrain"]');
+          if (hint) hint.textContent = `Suggested from the terrain around it (high ground up to about ${s.highM.toLocaleString('en')} m).`;
+        });
+      break;
+    }
+    case 'set-elev': {
+      const r = findResort(id!);
+      const input = app.querySelector<HTMLInputElement>(`input[name="fc-elev"][data-id="${id}"]`);
+      const v = Number(input?.value);
+      if (r?.custom && Number.isFinite(v) && v > 0 && v < 5000) {
+        saveCustomResort({ ...r, forecastElevation: Math.round(v) });
+        state.forecasts.delete(r.id);
+        void load([findResort(r.id)!], true);
+      }
       break;
     }
   }

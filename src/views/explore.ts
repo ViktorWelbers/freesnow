@@ -22,9 +22,9 @@ export function exploreView(): string {
           ? `<form class="add-form" data-form="add">
               <label>Name <input name="name" value="${esc(p.name)}" required maxlength="60"/></label>
               <label>Forecast elevation (m)
-                <input name="elev" type="number" min="0" max="4800" step="10" value="${suggestElevation(p.elevation)}" required/>
+                <input name="elev" type="number" min="0" max="4800" step="10" value="${e.suggested?.elevation ?? suggestElevation(p.elevation)}" oninput="this.dataset.touched='1'" required/>
               </label>
-              <p class="muted sm">The village sits at ${elev(p.elevation)}. Pick the mid-mountain or top of the ski area — valley-level forecasts under-report snow and over-report rain.</p>
+              <p class="muted sm">The village sits at ${elev(p.elevation)}. Pick the mid-mountain of the ski area — valley-level forecasts under-report snow and over-report rain. <span data-hint="terrain">${e.suggested ? `Suggested from the terrain around it (high ground up to about ${e.suggested.highM.toLocaleString('en')} m).` : 'Checking the terrain…'}</span></p>
               <div class="row"><button class="btn primary" type="submit">${icon.star(16, true)} Add to favorites</button>
               <button class="btn ghost" type="button" data-action="pick" data-pid="">Cancel</button></div>
             </form>`

@@ -1576,6 +1576,19 @@ table.models tr.blend td {
   font-size: 0.82rem;
   color: var(--text-2);
 }
+.avy-bands.periods {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.5rem 1.5rem;
+}
+.avy-bands.periods > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.avy-bands > span .muted {
+  display: inline;
+}
 .avy-bands span {
   display: inline-flex;
   align-items: center;
@@ -1791,6 +1804,16 @@ table.models tr.blend td {
 .wdir-txt {
   font-weight: 650;
   color: var(--text);
+}
+
+.elev-edit {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+.elev-edit input {
+  width: 5.5rem;
+  padding: 0.3rem 0.5rem;
 }
 
 /* ---------------- welcome dialog ---------------- */

@@ -170,6 +170,14 @@ function detailBody(r: Resort, f: ResortForecast): string {
         <div class="panel-head"><h2>About this forecast</h2></div>
         <ul class="facts">
           <li>${icon.mountain()} Forecast point ${r.lat.toFixed(3)}, ${r.lon.toFixed(3)} at <b>${elev(r.forecastElevation)}</b></li>
+          ${
+            r.custom
+              ? `<li class="elev-edit">${icon.edit(14)} Forecast elevation
+                  <input name="fc-elev" data-id="${r.id}" type="number" min="0" max="4800" step="50" value="${r.forecastElevation}" aria-label="Forecast elevation in m"/> m
+                  <button class="btn sm" data-action="set-elev" data-id="${r.id}">Set</button>
+                  <span class="muted sm">aim for mid-mountain; base, snow and wind all follow it</span></li>`
+              : ''
+          }
           <li>${icon.freezing()} Snow amounts use a temperature-based snow-to-liquid ratio (8:1 at 0 °C, 16:1 at −10 °C)</li>
           <li>${icon.refresh(14)} Updated ${ago(f.fetchedAt)} · next 15 days total <b>${cm(next15)} cm</b></li>
         </ul>

@@ -30,6 +30,8 @@ export const state = {
     error: '',
     results: [] as Place[],
     selected: null as Place | null,
+    /** Terrain-based elevation suggestion for the selected place (null while loading / failed). */
+    suggested: null as { elevation: number; highM: number } | null,
   },
 };
 

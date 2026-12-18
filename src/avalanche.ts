@@ -54,7 +54,10 @@ export interface AvyBulletin {
   validTo: string;
   published: string;
   /** Per elevation band: level + band text. */
-  bands: { level: DangerLevel; elevation: string }[];
+  /** Per elevation band (and morning/afternoon when they differ), with affected aspects if given. */
+  bands: { level: DangerLevel; elevation: string; aspects: string[]; period: AvyProblem['period'] }[];
+  /** Language of the texts (Météo-France publishes French only). */
+  lang: string;
   problems: AvyProblem[];
   highlights: string;
   /** Danger description: where and how avalanches can release. */
@@ -264,7 +267,8 @@ interface CaamlBulletin {
   regions: { regionID: string }[];
   validTime: { startTime: string; endTime: string };
   publicationTime: string;
-  dangerRatings?: { mainValue: string; elevation?: { lowerBound?: string; upperBound?: string }; validTimePeriod?: string }[];
+  dangerRatings?: { mainValue: string; elevation?: { lowerBound?: string; upperBound?: string }; validTimePeriod?: string; aspects?: string[] }[];
+  lang?: string;
   avalancheProblems?: {
     problemType: string;
     aspects?: string[];
@@ -275,6 +279,25 @@ interface CaamlBulletin {
   avalancheActivity?: { highlights?: string; comment?: string };
   snowpackStructure?: { comment?: string };
   tendency?: { highlights?: string; comment?: string; tendencyType?: string }[];
+}
+
+/**
+ * Some services list the same problem once for the morning and once for the
+ * afternoon. Merge identical ones; listed for both halves → all day.
+ */
+function mergeProblems(ps: AvyProblem[]): AvyProblem[] {
+  const out: AvyProblem[] = [];
+  for (const p of ps) {
+    const key = (x: AvyProblem) => `${x.type}|${[...x.aspects].sort().join()}|${x.elevation}`;
+    const same = out.find((o) => key(o) === key(p));
+    if (!same) {
+      out.push({ ...p });
+      continue;
+    }
+    if (same.period !== p.period) same.period = 'all_day';
+    if (!same.comment) same.comment = p.comment;
+  }
+  return out;
 }
 
 /** Which bulletin file a micro-region is published in. */
@@ -294,7 +317,7 @@ export function officialUrl(regionId: string | null): string {
 }
 
 async function fetchBulletin(regionId: string, date: string): Promise<AvyBulletin | null> {
-  const key = `fos:avy-bulletin2:${date}:${regionId}`;
+  const key = `fos:avy-bulletin3:${date}:${regionId}`;
   try {
     const c = JSON.parse(localStorage.getItem(key) ?? 'null') as { at: number; v: AvyBulletin | null } | null;
     if (c && Date.now() - c.at < RATINGS_TTL_MS) return c.v;
@@ -322,16 +345,22 @@ async function fetchBulletin(regionId: string, date: string): Promise<AvyBulleti
           validFrom: b.validTime.startTime,
           validTo: b.validTime.endTime,
           published: b.publicationTime,
-          bands: (b.dangerRatings ?? [])
-            .filter((d) => (d.validTimePeriod ?? 'all_day') !== 'later')
-            .map((d) => ({ level: LEVEL_OF[d.mainValue] ?? 0, elevation: bandText(d.elevation) })),
-          problems: (b.avalancheProblems ?? []).map((p) => ({
-            type: p.problemType,
-            aspects: p.aspects ?? [],
-            elevation: bandText(p.elevation),
-            period: (p.validTimePeriod as AvyProblem['period']) ?? 'all_day',
-            comment: stripHtml(p.comment),
+          bands: (b.dangerRatings ?? []).map((d) => ({
+            level: LEVEL_OF[d.mainValue] ?? 0,
+            elevation: bandText(d.elevation),
+            aspects: d.aspects ?? [],
+            period: (d.validTimePeriod as AvyProblem['period']) ?? 'all_day',
           })),
+          problems: mergeProblems(
+            (b.avalancheProblems ?? []).map((p) => ({
+              type: p.problemType,
+              aspects: p.aspects ?? [],
+              elevation: bandText(p.elevation),
+              period: (p.validTimePeriod as AvyProblem['period']) ?? 'all_day',
+              comment: stripHtml(p.comment),
+            })),
+          ),
+          lang: b.lang ?? (s === 'FR' ? 'fr' : 'en'),
           highlights: stripHtml(b.avalancheActivity?.highlights),
           activity: stripHtml(b.avalancheActivity?.comment),
           snowpack: stripHtml(b.snowpackStructure?.comment),

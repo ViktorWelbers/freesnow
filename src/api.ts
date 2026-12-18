@@ -797,3 +797,34 @@ export async function searchPlaces(query: string): Promise<Place[]> {
     region: r.admin1 ?? '',
   }));
 }
+
+/**
+ * Forecast elevation suggestion from the terrain around a place: sample the
+ * elevation on rings 2, 4 and 6 km out, take the high terrain (90th
+ * percentile) and go 60% of the way from the village up to it. "Village + 500 m"
+ * fails in deep valleys (Chamonix: village 1,035 m, ski terrain 1,900–3,300 m).
+ */
+export async function suggestForecastElevation(lat: number, lon: number, villageM: number): Promise<{ elevation: number; highM: number } | null> {
+  const lats: number[] = [];
+  const lons: number[] = [];
+  for (const km of [2, 4, 6]) {
+    for (let b = 0; b < 360; b += 30) {
+      const rad = (b * Math.PI) / 180;
+      lats.push(lat + (km / 111.32) * Math.cos(rad));
+      lons.push(lon + (km / (111.32 * Math.cos((lat * Math.PI) / 180))) * Math.sin(rad));
+    }
+  }
+  try {
+    const qs = `latitude=${lats.map((v) => v.toFixed(4)).join(',')}&longitude=${lons.map((v) => v.toFixed(4)).join(',')}`;
+    const res = await fetch(`https://api.open-meteo.com/v1/elevation?${qs}`);
+    if (!res.ok) return null;
+    const els = ((await res.json()) as { elevation: number[] }).elevation.filter((v) => Number.isFinite(v)).sort((a, b) => a - b);
+    if (!els.length) return null;
+    const high = els[Math.floor(0.9 * (els.length - 1))];
+    const mid = villageM + 0.6 * Math.max(0, high - villageM);
+    const elevation = Math.round(Math.min(3000, Math.max(villageM + 300, mid)) / 50) * 50;
+    return { elevation, highM: Math.round(high) };
+  } catch {
+    return null;
+  }
+}

@@ -1,4 +1,4 @@
-import { DANGER_LABEL, PROBLEM_LABEL, type AvyInfo, type DangerLevel, type DayDanger } from '../avalanche';
+import { DANGER_LABEL, PROBLEM_LABEL, type AvyBulletin, type AvyInfo, type DangerLevel, type DayDanger } from '../avalanche';
 import { esc, relDay, weekdayShort } from '../ui/format';
 import { icon } from '../ui/icons';
 
@@ -50,6 +50,25 @@ function aspectRose(aspects: string[], size = 44): string {
 /** Escaped text with its line breaks kept. */
 const paras = (t: string) => esc(t).replace(/\n/g, '<br>');
 
+/** Danger per elevation band, with aspects and morning/afternoon when the bulletin gives them. */
+function bandsHTML(b: AvyBulletin | null): string {
+  if (!b?.bands.length) return '';
+  const withAspects = b.bands.some((x) => x.aspects.length && x.aspects.length < 8);
+  const periods = new Set(b.bands.map((x) => x.period));
+  if (b.bands.length < 2 && !withAspects) return '';
+  const row = (x: AvyBulletin['bands'][number]) =>
+    `<span>${avyBadge(x.level)} ${esc(x.elevation)}${x.aspects.length && x.aspects.length < 8 ? ` <span class="muted">· ${esc(x.aspects.join(' '))} slopes</span>` : ''}</span>`;
+  if (periods.size > 1) {
+    return `<div class="avy-bands periods">${(['earlier', 'later'] as const)
+      .map((pd) => {
+        const xs = b.bands.filter((x) => x.period === pd || x.period === 'all_day');
+        return xs.length ? `<div><span class="avy-sub">${pd === 'earlier' ? 'Morning' : 'Afternoon'}</span>${xs.map(row).join('')}</div>` : '';
+      })
+      .join('')}</div>`;
+  }
+  return `<div class="avy-bands">${b.bands.map(row).join('')}</div>`;
+}
+
 const PERIOD_TEXT = { all_day: '', earlier: ' · morning', later: ' · afternoon' };
 
 function dayBlock(d: DayDanger | null, today: string): string {
@@ -83,9 +102,11 @@ export function avyPanel(a: AvyInfo | null | undefined, today: string): string {
       ? `Rating for the bulletin valid until 17:00 on ${a.current.date}.`
       : '';
   const days = [a.today, a.tomorrow].filter((d) => d?.max);
+  const LANG_NAME: Record<string, string> = { fr: 'French', it: 'Italian', de: 'German', es: 'Spanish', ca: 'Catalan', sl: 'Slovenian' };
+  const foreign = b && b.lang !== 'en' ? ` · in ${LANG_NAME[b.lang] ?? b.lang.toUpperCase()} (your browser can translate it)` : '';
   const texts = [
-    b?.activity ? `<div class="avy-text"><div class="avy-sub">Danger description</div><p>${paras(b.activity)}</p></div>` : '',
-    b?.snowpack ? `<div class="avy-text"><div class="avy-sub">Snowpack</div><p>${paras(b.snowpack)}</p></div>` : '',
+    b?.activity ? `<div class="avy-text"><div class="avy-sub">Danger description${foreign}</div><p lang="${b.lang}">${paras(b.activity)}</p></div>` : '',
+    b?.snowpack ? `<div class="avy-text"><div class="avy-sub">Snowpack${foreign}</div><p lang="${b.lang}">${paras(b.snowpack)}</p></div>` : '',
   ].filter(Boolean);
   const problems = b?.problems.filter((p) => p.type !== 'no_distinct_avalanche_problem' && p.type !== 'favourable_situation') ?? [];
   // Two texts: their own row below, side by side. One text (e.g. Swiss bulletins
@@ -96,7 +117,7 @@ export function avyPanel(a: AvyInfo | null | undefined, today: string): string {
       <div class="avy-body${problems.length ? '' : ' single'}">
       <div class="avy-main">
       ${days.length ? `<div class="avy-days">${days.map((d) => dayBlock(d, today)).join('')}</div>` : '<p class="muted">No bulletin issued right now (outside the season, or not yet published).</p>'}
-      ${b?.bands.length && b.bands.length > 1 ? `<div class="avy-bands">${b.bands.map((x) => `<span>${avyBadge(x.level)} ${esc(x.elevation)}</span>`).join('')}</div>` : ''}
+      ${bandsHTML(b)}
       ${b?.highlights ? `<p class="avy-hl">${esc(b.highlights)}</p>` : ''}
       ${b?.tendency ? `<p class="muted sm">Tendency: ${esc(b.tendency)}</p>` : ''}
       ${textsBelow ? '' : texts.join('')}
