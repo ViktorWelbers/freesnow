@@ -1,5 +1,6 @@
 import { state } from '../state';
 import { allResorts, isFavorite } from '../storage';
+import type { Resort } from '../resorts';
 import { elev, esc, flagTile, resortMeta } from '../ui/format';
 import { icon } from '../ui/icons';
 
@@ -39,18 +40,20 @@ export function exploreView(): string {
       .join('')}</ul>`;
   }
 
-  const known = allResorts()
-    .map((r) => {
-      const fav = isFavorite(r.id);
-      return `<li>
+  const row = (r: Resort) => {
+    const fav = isFavorite(r.id);
+    return `<li>
         <a class="result" href="#/resort/${encodeURIComponent(r.id)}">
           ${flagTile(r.countryCode)}
           <span class="r-main"><b>${esc(r.name)}</b><span class="muted">${resortMeta(r)}</span></span>
         </a>
         <button class="icon-btn star${fav ? ' on' : ''}" data-action="fav" data-id="${r.id}" title="${fav ? 'Remove from' : 'Add to'} favorites">${icon.star(18, fav)}</button>
       </li>`;
-    })
-    .join('');
+  };
+  // Yours: favorites + places you added. Suggestions: built-in resorts not picked yet.
+  const all = allResorts();
+  const mine = all.filter((r) => r.custom || isFavorite(r.id));
+  const suggested = all.filter((r) => !r.custom && !isFavorite(r.id));
 
   return `<section class="page">
       <div class="page-head"><div><h1>Explore</h1><p class="sub">Add any ski area by searching for its village or mountain.</p></div></div>
@@ -60,7 +63,7 @@ export function exploreView(): string {
         <button class="btn primary" type="submit">Search</button>
       </form>
       ${results}
-      <h2 class="section-title">Your locations</h2>
-      <ul class="results known">${known}</ul>
+      ${mine.length ? `<h2 class="section-title">Your locations</h2><ul class="results known">${mine.map(row).join('')}</ul>` : ''}
+      ${suggested.length ? `<h2 class="section-title">Suggested resorts</h2><ul class="results known">${suggested.map(row).join('')}</ul>` : ''}
     </section>`;
 }

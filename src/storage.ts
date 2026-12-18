@@ -47,10 +47,10 @@ export function deleteCustomResort(id: string): void {
 
 /* ---------------- favorites (ordered) ---------------- */
 
-/** Ordered favorite ids. Unknown ids are dropped; defaults to all built-ins. */
+/** Ordered favorite ids. Unknown ids are dropped; empty until the user picks resorts. */
 export function getFavorites(): string[] {
   const stored = read<string[] | null>(FAV_KEY, null);
-  if (!stored) return BUILTIN_RESORTS.map((r) => r.id);
+  if (!stored) return [];
   const valid = new Set(allResorts().map((r) => r.id));
   return stored.filter((id) => valid.has(id));
 }

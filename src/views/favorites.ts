@@ -35,8 +35,8 @@ export function favoritesView(resorts: Resort[], lastUpdated: number | null): st
     : `<div class="empty">
         <div class="empty-ico">${icon.star(28)}</div>
         <h3>No favorites yet</h3>
-        <p>Find a ski area and star it to see its snow forecast here.</p>
-        <a class="btn primary" href="#/explore">${icon.search(16)} Explore resorts</a>
+        <p>Pick the ski areas you care about. Search for any place, or start from the suggestions.</p>
+        <a class="btn primary" href="#/explore">${icon.search(16)} Find resorts</a>
       </div>`;
 
   return `
