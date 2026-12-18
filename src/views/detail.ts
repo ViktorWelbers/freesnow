@@ -1,6 +1,6 @@
 import type { ResortForecast } from '../api';
 import type { Resort } from '../resorts';
-import { barColor, bestPowder, computeSnow, findStorms, POWDER_LABEL, powderQuality } from '../snow';
+import { barColor, bestPowder, computeSnow, POWDER_LABEL, powderQuality } from '../snow';
 import { state } from '../state';
 import { isFavorite } from '../storage';
 import { ago, cm, elev, esc, flagTile, monthDay, relDay, resortMeta, temp } from '../ui/format';
@@ -43,7 +43,6 @@ function detailBody(r: Resort, f: ResortForecast): string {
   const base = baseDepth(r.id, f);
   const past = f.pastDays.reduce((a, d) => a + d.snowCm, 0);
   const today = f.days[0]?.date ?? '';
-  const storms = findStorms(f.days.slice(0, 15));
   const scale = Math.max(20, ...[...f.pastDays, ...f.days.slice(0, 15)].map((d) => d.snowCm));
   const next15 = snow.windows.reduce((a, w) => a + w.newSnowCm, 0);
 
@@ -62,19 +61,6 @@ function detailBody(r: Resort, f: ResortForecast): string {
       ${snow.windows.map((w) => stat(w.label.replace('Next ', ''), `<span class="t-${w.color}">${cm(w.newSnowCm)}</span><small> cm</small>`, `likely ${cm(w.rangeMinCm)}–${cm(w.rangeMaxCm)} cm${w.rangeFromEnsemble ? ' · ensemble' : ''}${w.color === 'purple' ? '<br>rain/mixed on the mountain' : ''}`)).join('')}
       ${stat('Now', `${wxIcon(f.current.weatherCode, 22, f.current.isDay)} ${temp(f.current.tempC)}`, `${WX_LABEL[wxKind(f.current.weatherCode)]}${f.current.windKmh != null ? ` · ${Math.round(f.current.windKmh)} km/h` : ''}`)}
     </div>`;
-
-  const outlook = storms.length
-    ? `<ul class="storms">${storms
-        .map(
-          (s) => `<li><span class="storm-dot c-${s.color}"></span>
-            <div class="storm-main">
-              <b>${relDay(s.start, today)} ${monthDay(s.start)}${s.end !== s.start ? ` – ${relDay(s.end, today)} ${monthDay(s.end)}` : ''}</b>
-              <span class="muted sm">${s.endIdx - s.startIdx + 1} day${s.endIdx === s.startIdx ? '' : 's'} · ${stormPowder(f, s.startIdx, s.endIdx)}</span>
-            </div>
-            <span class="storm-amt t-${s.color}">${cm(s.totalCm)} cm</span></li>`,
-        )
-        .join('')}</ul>`
-    : `<p class="muted">No significant snow (≥ 5 cm) in the next 15 days.</p>`;
 
   const now = new Date();
   const nowKey = `${today}T${String(now.getHours()).padStart(2, '0')}:00`;
@@ -150,13 +136,7 @@ function detailBody(r: Resort, f: ResortForecast): string {
       ${windStrip(f.days.slice(0, 15), { past: f.pastDays })}
     </div>
 
-    <div class="grid-2">
-      ${avyPanel(avy, today)}
-      <div class="panel">
-        <div class="panel-head"><h2>Upcoming snow</h2><span class="muted sm">next 15 days</span></div>
-        ${outlook}
-      </div>
-    </div>
+    ${avyPanel(avy, today)}
 
     <div class="panel">
       <div class="panel-head"><h2>Next 72 hours</h2><span class="muted sm">snowfall (bars, cm/h) · temperature at ${elev(r.forecastElevation)} (line)</span></div>
@@ -210,17 +190,3 @@ function detailBody(r: Resort, f: ResortForecast): string {
       </table></div>
     </details>`;
 }
-
-/** "Great Fri morning" for a storm (its days + the morning after). */
-function stormPowder(f: ResortForecast, startIdx: number, endIdx: number): string {
-  const order = { excellent: 3, good: 2, okay: 1 } as const;
-  let best: { r: 'excellent' | 'good' | 'okay'; date: string; part: string } | null = null;
-  for (let k = startIdx; k <= Math.min(endIdx + 1, f.days.length - 1); k++) {
-    for (const p of powderQuality(f.hourly, f.days[k].date) ?? []) {
-      if (!best || order[p.rating] > order[best.r]) best = { r: p.rating, date: f.days[k].date, part: p.label };
-    }
-  }
-  if (!best || best.r === 'okay') return 'powder: okay';
-  return `<span class="pq-text-${best.r}">${POWDER_LABEL[best.r]}</span> ${relDay(best.date, f.days[0].date)} ${best.part.toLowerCase()}`;
-}
-

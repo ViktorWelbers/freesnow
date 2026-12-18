@@ -1616,11 +1616,34 @@ table.models tr.blend td {
   line-height: 1.45;
   color: var(--text-2);
 }
+.avy-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1rem 2rem;
+  align-items: start;
+}
+.avy-body.single {
+  grid-template-columns: minmax(0, 1fr);
+}
+.avy-main .links {
+  margin-top: 0.25rem;
+}
+.avy-sub {
+  grid-column: 1 / -1;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
 .avy-problems {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   gap: 0.6rem;
-  margin-bottom: 0.85rem;
+}
+.avy-src {
+  margin: 1rem 0 0;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line-soft);
 }
 .avy-problem {
   display: flex;
@@ -1986,6 +2009,9 @@ details.more-days h2 {
   }
   .avy-banner-more {
     display: none;
+  }
+  .avy-body {
+    grid-template-columns: minmax(0, 1fr);
   }
   table.periods {
     font-size: 0.82rem;

@@ -83,12 +83,19 @@ export function avyPanel(a: AvyInfo | null | undefined, today: string): string {
   const problems = b?.problems.filter((p) => p.type !== 'no_distinct_avalanche_problem' && p.type !== 'favourable_situation') ?? [];
   return `<div class="panel" id="avalanche">
       ${head(`<span class="muted sm">region ${esc(a.regionId)}</span>`)}
+      <div class="avy-body${problems.length ? '' : ' single'}">
+      <div class="avy-main">
       ${days.length ? `<div class="avy-days">${days.map((d) => dayBlock(d, today)).join('')}</div>` : '<p class="muted">No bulletin issued right now (outside the season, or not yet published).</p>'}
       ${b?.bands.length && b.bands.length > 1 ? `<div class="avy-bands">${b.bands.map((x) => `<span>${avyBadge(x.level)} ${esc(x.elevation)}</span>`).join('')}</div>` : ''}
       ${b?.highlights ? `<p class="avy-hl">${esc(b.highlights)}</p>` : ''}
+      ${b?.tendency ? `<p class="muted sm">Tendency: ${esc(b.tendency)}</p>` : ''}
+      <div class="links">
+        <a class="btn sm" href="${a.officialUrl}" target="_blank" rel="noopener">${icon.mountain(16)} Full bulletin ${icon.external(12)}</a>
+      </div>
+      </div>
       ${
         problems.length
-          ? `<div class="avy-problems">${problems
+          ? `<div class="avy-problems"><div class="avy-sub">Avalanche problems</div>${problems
               .map(
                 (p) => `<div class="avy-problem">${aspectRose(p.aspects)}
                   <div><b>${PROBLEM_LABEL[p.type] ?? esc(p.type)}</b>
@@ -99,9 +106,6 @@ export function avyPanel(a: AvyInfo | null | undefined, today: string): string {
               .join('')}</div>`
           : ''
       }
-      ${b?.tendency ? `<p class="muted sm">Tendency: ${esc(b.tendency)}</p>` : ''}
-      <div class="links">
-        <a class="btn sm" href="${a.officialUrl}" target="_blank" rel="noopener">${icon.mountain(16)} Full bulletin ${icon.external(12)}</a>
       </div>
       <p class="muted sm avy-src">${source} Unofficial automated summary of the warning service's bulletin (via EAWS) for region ${esc(a.regionId)}. It may be outdated or wrong: always read the full official bulletin. <a href="#/terms">Terms &amp; disclaimer</a></p>
     </div>`;
