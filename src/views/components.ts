@@ -1,0 +1,184 @@
+import type { DailySnow, HourlyPoint, ResortForecast } from '../api';
+import {
+  barColor,
+  POWDER_LABEL,
+  powderQuality,
+  type BarColor,
+  type PowderPart,
+} from '../snow';
+import { getDepthOverride } from '../storage';
+import { cm, dayOfMonth, esc, isWeekend, monthDay, temp, weekdayLetter, weekdayShort } from '../ui/format';
+
+/* ---------------- shared bits ---------------- */
+
+export function dayTip(d: DailySnow): string {
+  const c = barColor(d);
+  const parts = [`${weekdayShort(d.date)} ${monthDay(d.date)} (night + day)`];
+  parts.push(d.snowCm >= 0.05 ? `${cm(d.snowCm)} cm` : 'no snow');
+  if (d.snowMaxCm - d.snowMinCm >= 1) parts.push(`likely ${cm(d.snowMinCm)}–${cm(d.snowMaxCm)} cm`);
+  if (c === 'purple') parts.push(d.rainMm >= 0.5 ? `${d.rainMm.toFixed(1)} mm rain up high` : 'rain on the lower mountain');
+  parts.push(`${temp(d.tMinC)} / ${temp(d.tMaxC)}`);
+  if (d.ensWeight > 0) parts.push(`${Math.round(d.ensWeight * 100)}% ensemble`);
+  return parts.join(' · ');
+}
+
+export function legendHTML(): string {
+  const item = (c: BarColor, label: string) => `<span class="lg"><i class="sw c-${c}"></i>${label}</span>`;
+  return `<div class="legend">${item('blue', 'Snow')}${item('orange', '15 cm+')}${item('purple', 'Mixed / rain')}</div>`;
+}
+
+export function powderLegendHTML(): string {
+  return `<div class="legend">
+    <span class="lg"><i class="sw pq-excellent"></i>Great</span>
+    <span class="lg"><i class="sw pq-good"></i>Good</span>
+    <span class="lg"><i class="sw pq-okay"></i>Fair</span>
+  </div>`;
+}
+
+/** Effective base: user's override if set, else the model. */
+export function baseDepth(resortId: string, f: ResortForecast): { cm: number; source: 'reported' | 'model'; setAt?: number } {
+  const o = getDepthOverride(resortId);
+  if (o) return { cm: o.cm, source: 'reported', setAt: o.setAt };
+  return { cm: f.currentSnowDepthM * 100, source: 'model' };
+}
+
+/* ---------------- daily bar chart (Snow Totals) ---------------- */
+
+export interface BarsOpts {
+  /** cm mapped to full height. */
+  scaleMax: number;
+  heightPx: number;
+  showValues?: boolean;
+  /** Greyed-out history drawn left of today. */
+  past?: DailySnow[];
+}
+
+function barCol(d: DailySnow, o: BarsOpts, past = false): string {
+  const c = barColor(d);
+  let h = 0;
+  if (c === 'blue' || c === 'orange' || (c === 'purple' && d.snowCm >= 0.5)) h = Math.max(3, Math.round((Math.min(d.snowCm, o.scaleMax) / o.scaleMax) * o.heightPx));
+  else if (c === 'purple') h = 4; // rain only
+  const val = o.showValues && d.snowCm >= 0.5 ? `<span class="bar-val">${cm(d.snowCm)}</span>` : '';
+  return `<div class="bar-col${past ? ' past' : ''}" tabindex="0" data-tip="${esc(dayTip(d))}">
+      ${val}<div class="bar c-${c}" style="height:${h}px"></div>
+    </div>`;
+}
+
+function dayLabel(d: DailySnow, past = false): string {
+  return `<span class="${isWeekend(d.date) ? 'we' : ''}${past ? ' past' : ''}"><b>${weekdayLetter(d.date)}</b><i>${dayOfMonth(d.date)}</i></span>`;
+}
+
+export function dailyBars(days: DailySnow[], o: BarsOpts): string {
+  const past = o.past ?? [];
+  const cols = [...past.map((d) => barCol(d, o, true)), ...days.map((d) => barCol(d, o))];
+  const labels = [...past.map((d) => dayLabel(d, true)), ...days.map((d) => dayLabel(d))];
+  const n = past.length + days.length;
+  const todayMarker = past.length
+    ? `<div class="today-mark" style="left:${(past.length / n) * 100}%"><span>Today</span></div>`
+    : '';
+  return `<div class="bars-wrap" style="--n:${n}">
+      ${todayMarker}
+      <div class="bars" style="height:${o.heightPx + (o.showValues ? 16 : 0)}px">${cols.join('')}</div>
+      <div class="bar-days">${labels.join('')}</div>
+    </div>`;
+}
+
+/* ---------------- Powder rating strip ---------------- */
+
+function powderTip(date: string, parts: PowderPart[]): string {
+  return `${weekdayShort(date)} ${monthDay(date)} · ${parts.map((p) => `${p.label}: ${POWDER_LABEL[p.rating]} (${p.why})`).join(' · ')}`;
+}
+
+/** Three small bars per day (morning, midday, afternoon). */
+export function powderStrip(f: ResortForecast, days: DailySnow[], opts: { past?: DailySnow[] } = {}): string {
+  const past = opts.past ?? [];
+  const all = [...past, ...days];
+  const cells = all
+    .map((d, i) => {
+      const parts = powderQuality(f.hourly, d.date);
+      const inner = parts
+        ? parts.map((p) => `<i class="pq-${p.rating}" style="height:${p.rating === 'excellent' ? 100 : p.rating === 'good' ? 66 : 33}%"></i>`).join('')
+        : '<i class="pq-none"></i><i class="pq-none"></i><i class="pq-none"></i>';
+      return `<div class="pq-day${i < past.length ? ' past' : ''}" ${parts ? `tabindex="0" data-tip="${esc(powderTip(d.date, parts))}"` : ''}>${inner}</div>`;
+    })
+    .join('');
+  const labels = all.map((d, i) => dayLabel(d, i < past.length)).join('');
+  return `<div class="bars-wrap" style="--n:${all.length}">
+      ${past.length ? `<div class="today-mark" style="left:${(past.length / all.length) * 100}%"><span>Today</span></div>` : ''}
+      <div class="pq-row">${cells}</div>
+      <div class="bar-days">${labels}</div>
+    </div>`;
+}
+
+/* ---------------- hourly chart (detail) ---------------- */
+
+export function hourlyChart(points: HourlyPoint[]): string {
+  if (!points.length) return '<div class="muted">No hourly data.</div>';
+  const W = 760;
+  const H = 210;
+  const padL = 34;
+  const padR = 36;
+  const padT = 14;
+  const padB = 34;
+  const iw = W - padL - padR;
+  const ih = H - padT - padB;
+  const bw = iw / points.length;
+
+  const snowTop = Math.ceil(Math.max(1, ...points.map((p) => p.snowCm)));
+  const temps = points.map((p) => p.tempC).filter((t): t is number => t != null);
+  const tMin = Math.floor(Math.min(0, ...temps) - 1);
+  const tMax = Math.ceil(Math.max(0, ...temps) + 1);
+  const ty = (t: number) => padT + ih - ((t - tMin) / (tMax - tMin)) * ih;
+
+  const bars = points
+    .map((p, i) => {
+      const x = padL + i * bw;
+      const tip = `<title>${esc(hourTip(p))}</title>`;
+      const amount = p.snowCm >= 0.05 ? p.snowCm : p.rainMm >= 0.1 ? Math.min(p.rainMm, snowTop) : 0;
+      if (!amount) return `<rect x="${x.toFixed(1)}" y="${padT}" width="${bw.toFixed(1)}" height="${ih}" fill="transparent">${tip}</rect>`;
+      const h = (amount / snowTop) * ih;
+      const cls = p.rainMm >= 0.1 ? 'c-purple' : 'c-blue';
+      return `<rect class="${cls}" x="${(x + 0.5).toFixed(1)}" y="${(padT + ih - h).toFixed(1)}" width="${Math.max(1, bw - 1).toFixed(1)}" height="${h.toFixed(1)}" rx="1">${tip}</rect>`;
+    })
+    .join('');
+
+  const line = points
+    .map((p, i) => (p.tempC == null ? null : `${(padL + i * bw + bw / 2).toFixed(1)},${ty(p.tempC).toFixed(1)}`))
+    .filter(Boolean)
+    .join(' ');
+
+  const ticks: string[] = [];
+  points.forEach((p, i) => {
+    const hr = Number(p.time.slice(11, 13));
+    const x = padL + i * bw;
+    if (hr === 0 && i > 0) ticks.push(`<line class="grid-day" x1="${x}" x2="${x}" y1="${padT}" y2="${padT + ih}"/>`);
+    if (hr % 6 === 0) ticks.push(`<text class="ax" x="${x}" y="${H - padB + 13}" text-anchor="middle">${hr === 0 ? '0h' : hr}</text>`);
+    if (hr === 12) ticks.push(`<text class="ax day" x="${x}" y="${H - 4}" text-anchor="middle">${weekdayShort(p.time)} ${dayOfMonth(p.time)}</text>`);
+  });
+
+  const zeroY = ty(0);
+  const yTicksT = [tMin, 0, tMax].filter((v, i, a) => a.indexOf(v) === i);
+  return `<svg class="hourly" viewBox="0 0 ${W} ${H}" role="img" aria-label="Hourly snowfall and temperature">
+      <line class="grid" x1="${padL}" x2="${W - padR}" y1="${padT + ih}" y2="${padT + ih}"/>
+      <line class="grid" x1="${padL}" x2="${W - padR}" y1="${padT}" y2="${padT}"/>
+      ${ticks.join('')}
+      <line class="zero" x1="${padL}" x2="${W - padR}" y1="${zeroY}" y2="${zeroY}"/>
+      ${bars}
+      <polyline class="temp-line" points="${line}"/>
+      <text class="ax" x="${padL - 6}" y="${padT + 4}" text-anchor="end">${snowTop}</text>
+      <text class="ax" x="${padL - 6}" y="${padT + ih}" text-anchor="end">0</text>
+      <text class="ax unit" x="${padL - 6}" y="${padT + ih / 2}" text-anchor="end">cm/h</text>
+      ${yTicksT.map((t) => `<text class="ax temp" x="${W - padR + 6}" y="${ty(t) + 4}">${t}°</text>`).join('')}
+    </svg>`;
+}
+
+function hourTip(p: HourlyPoint): string {
+  const parts = [`${weekdayShort(p.time)} ${p.time.slice(11, 16)}`];
+  if (p.snowCm >= 0.05) parts.push(`${p.snowCm.toFixed(1)} cm snow`);
+  if (p.rainMm >= 0.1) parts.push(`${p.rainMm.toFixed(1)} mm rain`);
+  parts.push(temp(p.tempC));
+  if (p.windKmh != null) parts.push(`wind ${Math.round(p.windKmh)} km/h`);
+  if (p.freezingLevelM != null) parts.push(`0° line ${Math.round(p.freezingLevelM)} m`);
+  return parts.join(' · ');
+}
+
