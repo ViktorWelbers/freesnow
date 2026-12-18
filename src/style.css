@@ -1760,6 +1760,38 @@ table.models tr.blend td {
   z-index: 1;
 }
 
+.wind-dirs {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  gap: 0 6px;
+  margin-top: 4px;
+}
+.wdir {
+  display: grid;
+  place-items: center;
+  height: 13px;
+  color: var(--faint);
+}
+.wdir.w-breezy {
+  color: var(--text-2);
+}
+.wdir.w-windy {
+  color: #f5c542;
+}
+.wdir.w-stormy {
+  color: #ff6b5b;
+}
+.wdir.past {
+  opacity: 0.45;
+}
+.warrow {
+  display: block;
+}
+.wdir-txt {
+  font-weight: 650;
+  color: var(--text);
+}
+
 /* ---------------- welcome dialog ---------------- */
 
 body.modal-open {
@@ -2066,6 +2098,7 @@ details.more-days h2 {
   }
   .bars,
   .bar-days,
+  .wind-dirs,
   .sum-heads {
     gap: 0 3px;
   }

@@ -82,7 +82,7 @@ function detailBody(r: Resort, f: ResortForecast): string {
         <td>${c === 'none' ? '<span class="muted">—</span>' : `<span class="pill bg-${c}">${c === 'purple' ? 'Mixed' : c === 'orange' ? '15 cm+' : 'Snow'}</span>`}</td>
         <td>${pq ? `<span class="pill pqbg-${pq}">${POWDER_LABEL[pq]}</span>` : '–'}</td>
         <td class="num">${d.rainMm >= 0.5 ? `${d.rainMm.toFixed(1)}` : '<span class="muted">–</span>'}</td>
-        <td>${windCell(d.windMaxKmh, d.gustMaxKmh)}</td>
+        <td>${windCell(d.windMaxKmh, d.gustMaxKmh, d.windDirDeg)}</td>
         <td class="num">${d.freezingLevelM != null ? elev(Math.round(d.freezingLevelM / 50) * 50) : '–'}</td>
         <td class="num">${d.precipProb != null ? `${Math.round(d.precipProb)}%` : '–'}</td>
         <td class="num">${d.sunshineH != null ? `${d.sunshineH.toFixed(0)} h` : '–'}</td>
@@ -132,7 +132,7 @@ function detailBody(r: Resort, f: ResortForecast): string {
 
     <div class="panel">
       <div class="panel-head"><h2>Wind</h2>${windLegendHTML()}</div>
-      <p class="muted sm panel-note">Bar = strongest gust, inner bar = strongest average wind at ${elev(r.forecastElevation)}; dashed line = 60 km/h gusts, where lifts start to slow or pause. Ridges are usually windier. Tap a day for the numbers.</p>
+      <p class="muted sm panel-note">Bar = strongest gust, inner bar = strongest average wind at ${elev(r.forecastElevation)}, arrow = where it blows to; dashed line = 60 km/h gusts, where lifts start to slow or pause. Ridges are usually windier. Tap a day for the numbers.</p>
       ${windStrip(f.days.slice(0, 15), { past: f.pastDays })}
     </div>
 

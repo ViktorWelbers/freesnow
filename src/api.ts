@@ -4,7 +4,7 @@ const API_URL = 'https://api.open-meteo.com/v1/forecast';
 const ENSEMBLE_URL = 'https://ensemble-api.open-meteo.com/v1/ensemble';
 const CACHE_TTL_MS = 30 * 60 * 1000; // 30 min
 /** Bump when the cached shape changes so old entries are ignored. */
-const CACHE_PREFIX = 'fos:v9:';
+const CACHE_PREFIX = 'fos:v10:';
 export const PAST_DAYS = 5;
 const FORECAST_DAYS = 16;
 
@@ -84,6 +84,8 @@ export interface DailySnow {
   weatherCode: number | null;
   windMaxKmh: number | null;
   gustMaxKmh: number | null;
+  /** Dominant direction the wind blows FROM, degrees (0 = north). */
+  windDirDeg: number | null;
   precipProb: number | null;
   sunshineH: number | null;
   /** Daytime (09–16 h) mean freezing level, m. */
@@ -376,7 +378,7 @@ async function fetchFresh(resort: Resort): Promise<ResortForecast> {
       current: 'temperature_2m,weather_code,wind_speed_10m,is_day',
       hourly: 'temperature_2m,freezing_level_height,wind_speed_10m,wind_gusts_10m,weather_code,snow_depth',
       daily:
-        'weather_code,wind_speed_10m_max,wind_gusts_10m_max,precipitation_probability_max,sunshine_duration',
+        'weather_code,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,precipitation_probability_max,sunshine_duration',
       forecast_days: String(FORECAST_DAYS),
       past_days: String(PAST_DAYS + 1),
     }),
@@ -634,6 +636,7 @@ async function fetchFresh(resort: Resort): Promise<ResortForecast> {
       weatherCode: wi != null ? at(wd.weather_code, wi) : null,
       windMaxKmh: wi != null ? at(wd.wind_speed_10m_max, wi) : null,
       gustMaxKmh: wi != null ? at(wd.wind_gusts_10m_max, wi) : null,
+      windDirDeg: wi != null ? at(wd.wind_direction_10m_dominant, wi) : null,
       precipProb: wi != null ? at(wd.precipitation_probability_max, wi) : null,
       sunshineH: sun != null ? sun / 3600 : null,
       freezingLevelM: freezingByDay.get(d) ?? null,

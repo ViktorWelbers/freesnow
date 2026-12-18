@@ -259,13 +259,22 @@ export const WIND_LABEL: Record<WindLevel, string> = {
 };
 
 /** "34 km/h, gusts 77" + what it means for the lifts. */
-export function windCell(meanKmh: number | null, gustKmh: number | null): string {
+export function windCell(meanKmh: number | null, gustKmh: number | null, dirDeg: number | null = null): string {
   if (meanKmh == null) return '–';
   const lvl = windLevel(meanKmh, gustKmh);
-  return `<span class="wind-cell"><span>${Math.round(meanKmh)} km/h${gustKmh != null ? `<span class="muted">, gusts ${Math.round(gustKmh)}</span>` : ''}</span>${lvl === 'calm' ? '' : `<span class="wind-tag w-${lvl}">${WIND_LABEL[lvl]}</span>`}</span>`;
+  return `<span class="wind-cell"><span>${dirDeg != null ? `<b class="wdir-txt">${compass(dirDeg)}</b> ` : ''}${Math.round(meanKmh)} km/h${gustKmh != null ? `<span class="muted">, gusts ${Math.round(gustKmh)}</span>` : ''}</span>${lvl === 'calm' ? '' : `<span class="wind-tag w-${lvl}">${WIND_LABEL[lvl]}</span>`}</span>`;
 }
 
 /* ---------------- wind strip (resort page) ---------------- */
+
+const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+export const compass = (deg: number) => COMPASS[Math.round((((deg % 360) + 360) % 360) / 45) % 8];
+
+/** Arrow pointing where the wind blows TO (from `deg`). */
+function windArrow(deg: number): string {
+  return `<svg class="warrow" viewBox="0 0 12 12" width="11" height="11" style="transform:rotate(${Math.round(deg + 180)}deg)"><path d="M6 1v9M2.5 6.5 6 10l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+}
+
 
 export function windLegendHTML(): string {
   return `<div class="legend">
@@ -291,7 +300,9 @@ export function windStrip(days: DailySnow[], opts: { past?: DailySnow[]; heightP
       if (d.windMaxKmh == null) return `<div class="bar-col${i < past.length ? ' past' : ''}"></div>`;
       const g = d.gustMaxKmh ?? d.windMaxKmh;
       const lvl = windLevel(d.windMaxKmh, d.gustMaxKmh);
-      const tip = `${weekdayShort(d.date)} ${monthDay(d.date)} · wind up to ${Math.round(d.windMaxKmh)} km/h, gusts ${Math.round(g)} km/h${lvl === 'calm' ? '' : ` · ${WIND_LABEL[lvl]}`}`;
+      const dir = d.windDirDeg != null ? compass(d.windDirDeg) : null;
+      const lee = d.windDirDeg != null ? compass(d.windDirDeg + 180) : null;
+      const tip = `${weekdayShort(d.date)} ${monthDay(d.date)} · wind up to ${Math.round(d.windMaxKmh)} km/h, gusts ${Math.round(g)} km/h${dir ? `, mostly from ${dir}` : ''}${lvl === 'calm' ? '' : ` · ${WIND_LABEL[lvl]}`}${dir && lvl !== 'calm' ? ` · blown snow collects on ${lee}-facing slopes` : ''}`;
       const val = lvl === 'windy' || lvl === 'stormy' ? `<span class="bar-val w-${lvl}">${Math.round(g)}</span>` : '';
       return `<div class="bar-col wind-col${i < past.length ? ' past' : ''}" tabindex="0" data-tip="${esc(tip)}">
           ${val}<div class="wbar w-bg-${lvl}" style="height:${px(g)}px"><i style="height:${px(d.windMaxKmh)}px"></i></div>
@@ -299,12 +310,16 @@ export function windStrip(days: DailySnow[], opts: { past?: DailySnow[]; heightP
     })
     .join('');
   const labels = all.map((d, i) => dayLabel(d, i < past.length)).join('');
+  const arrows = all
+    .map((d, i) => `<span class="wdir${i < past.length ? ' past' : ''} w-${windLevel(d.windMaxKmh, d.gustMaxKmh)}" ${d.windDirDeg != null ? `title="from ${compass(d.windDirDeg)}"` : ''}>${d.windDirDeg != null ? windArrow(d.windDirDeg) : ''}</span>`)
+    .join('');
   return `<div class="bars-wrap" style="--n:${all.length}">
       ${past.length ? `<div class="today-mark" style="left:${(past.length / all.length) * 100}%"><span>Today</span></div>` : ''}
       <div class="bars wind-bars" style="height:${H + 16}px">
         <div class="wind-line" style="bottom:${px(60)}px"></div>
         ${cols}
       </div>
+      <div class="wind-dirs">${arrows}</div>
       <div class="bar-days">${labels}</div>
     </div>`;
 }
