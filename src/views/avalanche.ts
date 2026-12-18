@@ -92,8 +92,6 @@ export function avyPanel(a: AvyInfo | null | undefined, today: string): string {
       ${b?.bands.length && b.bands.length > 1 ? `<div class="avy-bands">${b.bands.map((x) => `<span>${avyBadge(x.level)} ${esc(x.elevation)}</span>`).join('')}</div>` : ''}
       ${b?.highlights ? `<p class="avy-hl">${esc(b.highlights)}</p>` : ''}
       ${b?.tendency ? `<p class="muted sm">Tendency: ${esc(b.tendency)}</p>` : ''}
-      ${b?.activity ? `<div class="avy-text"><div class="avy-sub">Danger description</div><p>${paras(b.activity)}</p></div>` : ''}
-      ${b?.snowpack ? `<div class="avy-text"><div class="avy-sub">Snowpack</div><p>${paras(b.snowpack)}</p></div>` : ''}
       <div class="links">
         <a class="btn sm" href="${a.officialUrl}" target="_blank" rel="noopener">${icon.mountain(16)} Full bulletin ${icon.external(12)}</a>
       </div>
@@ -113,6 +111,10 @@ export function avyPanel(a: AvyInfo | null | undefined, today: string): string {
           : ''
       }
       </div>
+      ${b?.activity || b?.snowpack ? `<div class="avy-texts">
+        ${b?.activity ? `<div class="avy-text"><div class="avy-sub">Danger description</div><p>${paras(b.activity)}</p></div>` : ''}
+        ${b?.snowpack ? `<div class="avy-text"><div class="avy-sub">Snowpack</div><p>${paras(b.snowpack)}</p></div>` : ''}
+      </div>` : ''}
       <p class="muted sm avy-src">${source} Unofficial automated summary of the warning service's bulletin (via EAWS) for region ${esc(a.regionId)}. It may be outdated or wrong: always read the full official bulletin. <a href="#/terms">Terms &amp; disclaimer</a></p>
     </div>`;
 }

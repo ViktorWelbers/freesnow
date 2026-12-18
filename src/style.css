@@ -1624,6 +1624,12 @@ table.models tr.blend td {
   line-height: 1.5;
   color: var(--text-2);
 }
+.avy-texts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  gap: 0 2rem;
+  margin-top: 0.5rem;
+}
 .avy-text {
   margin-top: 0.9rem;
   font-size: 0.88rem;
@@ -2038,6 +2044,9 @@ details.more-days h2 {
     display: none;
   }
   .avy-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .avy-texts {
     grid-template-columns: minmax(0, 1fr);
   }
   table.periods {

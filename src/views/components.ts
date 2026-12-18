@@ -228,7 +228,7 @@ export function periodTable(periods: Period[], hourly: HourlyPoint[], today: str
   };
   const body = [...byDate.values()].map((ps) => ps.map((p, i) => row(p, i === 0, ps.length)).join('')).join('');
   return `<table class="periods">
-      <thead><tr><th></th><th>Temp</th><th></th><th title="Best snow quality of the day (Great / Good)">Snow<br>qual.</th><th>Snow<br>ratio</th><th>12-hr snowfall</th></tr></thead>
+      <thead><tr><th></th><th>Temp</th><th></th><th title="Best snow quality of the day (Great / Good)">Snow<br>qual.</th><th>Snow<br>ratio</th><th>12-hr<br>snowfall</th></tr></thead>
       <tbody>${body}</tbody>
     </table>`;
 }
