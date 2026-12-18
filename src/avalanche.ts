@@ -45,6 +45,8 @@ export interface AvyProblem {
   /** "above 2,200 m", "below treeline", "all elevations" */
   elevation: string;
   period: 'all_day' | 'earlier' | 'later';
+  /** The service's own description of this problem (SLF has one; others usually don't). */
+  comment: string;
 }
 
 export interface AvyBulletin {
@@ -55,6 +57,10 @@ export interface AvyBulletin {
   bands: { level: DangerLevel; elevation: string }[];
   problems: AvyProblem[];
   highlights: string;
+  /** Danger description: where and how avalanches can release. */
+  activity: string;
+  /** Snowpack description. */
+  snowpack: string;
   tendency: string;
 }
 
@@ -244,8 +250,14 @@ const LEVEL_OF: Record<string, DangerLevel> = { low: 1, moderate: 2, considerabl
 
 function stripHtml(s: string | undefined): string {
   if (!s) return '';
-  const d = new DOMParser().parseFromString(s, 'text/html');
-  return (d.body.textContent ?? '').replace(/\s+/g, ' ').trim();
+  // Keep paragraph breaks (<br>, </p>, </li>, </h2>) as newlines.
+  const marked = s.replace(/<br\s*\/?>|<\/(p|li|h\d)>/gi, '\n');
+  const d = new DOMParser().parseFromString(marked, 'text/html');
+  return (d.body.textContent ?? '')
+    .split('\n')
+    .map((l) => l.replace(/\s+/g, ' ').trim())
+    .filter(Boolean)
+    .join('\n');
 }
 
 interface CaamlBulletin {
@@ -258,8 +270,10 @@ interface CaamlBulletin {
     aspects?: string[];
     elevation?: { lowerBound?: string; upperBound?: string };
     validTimePeriod?: string;
+    comment?: string;
   }[];
   avalancheActivity?: { highlights?: string; comment?: string };
+  snowpackStructure?: { comment?: string };
   tendency?: { highlights?: string; comment?: string; tendencyType?: string }[];
 }
 
@@ -280,7 +294,7 @@ export function officialUrl(regionId: string | null): string {
 }
 
 async function fetchBulletin(regionId: string, date: string): Promise<AvyBulletin | null> {
-  const key = `fos:avy-bulletin:${date}:${regionId}`;
+  const key = `fos:avy-bulletin2:${date}:${regionId}`;
   try {
     const c = JSON.parse(localStorage.getItem(key) ?? 'null') as { at: number; v: AvyBulletin | null } | null;
     if (c && Date.now() - c.at < RATINGS_TTL_MS) return c.v;
@@ -316,8 +330,11 @@ async function fetchBulletin(regionId: string, date: string): Promise<AvyBulleti
             aspects: p.aspects ?? [],
             elevation: bandText(p.elevation),
             period: (p.validTimePeriod as AvyProblem['period']) ?? 'all_day',
+            comment: stripHtml(p.comment),
           })),
           highlights: stripHtml(b.avalancheActivity?.highlights),
+          activity: stripHtml(b.avalancheActivity?.comment),
+          snowpack: stripHtml(b.snowpackStructure?.comment),
           tendency: stripHtml(b.tendency?.[0]?.highlights) || (b.tendency?.[0]?.tendencyType ?? ''),
         };
       }

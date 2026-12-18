@@ -156,6 +156,21 @@ function onRoute(): void {
 
 /* ---------------- events ---------------- */
 
+/*
+ * Tooltips ([data-tip]) are centered above their element. Near the screen edge
+ * that pushes them off-screen, so anchor them to the left/right edge instead.
+ */
+function placeTip(e: Event): void {
+  const el = (e.target as HTMLElement | null)?.closest?.<HTMLElement>('[data-tip]');
+  if (!el) return;
+  const r = el.getBoundingClientRect();
+  const half = Math.min(240, window.innerWidth - 24) / 2 + 8;
+  const mid = r.left + r.width / 2;
+  el.classList.toggle('tip-l', mid - half < 0);
+  el.classList.toggle('tip-r', mid + half > window.innerWidth);
+}
+for (const ev of ['pointerover', 'pointerdown', 'focusin']) app.addEventListener(ev, placeTip, true);
+
 app.addEventListener('click', (e) => {
   const el = (e.target as HTMLElement).closest<HTMLElement>('[data-action]');
   if (!el) return;

@@ -47,6 +47,9 @@ function aspectRose(aspects: string[], size = 44): string {
   return `<svg class="rose" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-label="Aspects: ${aspects.join(', ') || 'all'}">${sectors}<text x="${c}" y="9" text-anchor="middle">N</text></svg>`;
 }
 
+/** Escaped text with its line breaks kept. */
+const paras = (t: string) => esc(t).replace(/\n/g, '<br>');
+
 const PERIOD_TEXT = { all_day: '', earlier: ' · morning', later: ' · afternoon' };
 
 function dayBlock(d: DayDanger | null, today: string): string {
@@ -89,18 +92,21 @@ export function avyPanel(a: AvyInfo | null | undefined, today: string): string {
       ${b?.bands.length && b.bands.length > 1 ? `<div class="avy-bands">${b.bands.map((x) => `<span>${avyBadge(x.level)} ${esc(x.elevation)}</span>`).join('')}</div>` : ''}
       ${b?.highlights ? `<p class="avy-hl">${esc(b.highlights)}</p>` : ''}
       ${b?.tendency ? `<p class="muted sm">Tendency: ${esc(b.tendency)}</p>` : ''}
+      ${b?.activity ? `<div class="avy-text"><div class="avy-sub">Danger description</div><p>${paras(b.activity)}</p></div>` : ''}
+      ${b?.snowpack ? `<div class="avy-text"><div class="avy-sub">Snowpack</div><p>${paras(b.snowpack)}</p></div>` : ''}
       <div class="links">
         <a class="btn sm" href="${a.officialUrl}" target="_blank" rel="noopener">${icon.mountain(16)} Full bulletin ${icon.external(12)}</a>
       </div>
       </div>
       ${
         problems.length
-          ? `<div class="avy-problems"><div class="avy-sub">Avalanche problems</div>${problems
+          ? `<div class="avy-problems${problems.some((p) => p.comment) ? ' with-text' : ''}"><div class="avy-sub">Avalanche problems</div>${problems
               .map(
                 (p) => `<div class="avy-problem">${aspectRose(p.aspects)}
                   <div><b>${PROBLEM_LABEL[p.type] ?? esc(p.type)}</b>
                   <span class="muted sm">${esc(p.elevation)}${PERIOD_TEXT[p.period] ?? ''}</span>
                   <span class="muted sm">${p.aspects.length === 8 || !p.aspects.length ? 'all aspects' : esc(p.aspects.join(' '))}</span></div>
+                  ${p.comment ? `<p class="avy-pc">${paras(p.comment)}</p>` : ''}
                 </div>`,
               )
               .join('')}</div>`

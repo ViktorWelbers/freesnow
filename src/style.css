@@ -829,7 +829,7 @@ a.card:hover {
   transform: translateX(-50%);
   z-index: 20;
   width: max-content;
-  max-width: 240px;
+  max-width: min(240px, calc(100vw - 24px));
   white-space: normal;
   padding: 0.4rem 0.6rem;
   border-radius: 8px;
@@ -842,6 +842,18 @@ a.card:hover {
   line-height: 1.35;
   text-align: left;
   pointer-events: none;
+}
+
+[data-tip].tip-l:hover::after,
+[data-tip].tip-l:focus::after {
+  left: 0;
+  transform: none;
+}
+[data-tip].tip-r:hover::after,
+[data-tip].tip-r:focus::after {
+  left: auto;
+  right: 0;
+  transform: none;
 }
 
 /* ---------------- Weather tab ---------------- */
@@ -996,6 +1008,19 @@ a.card:hover {
 .detail-head h1 {
   font-size: 1.6rem;
   font-weight: 750;
+  line-height: 1.15;
+  overflow-wrap: break-word;
+}
+
+.detail-head .card-titles {
+  flex: 1;
+  min-width: 0;
+}
+
+.detail-head > .btn,
+.detail-head > .icon-btn,
+.detail-head .flag {
+  flex: none;
 }
 
 .stats {
@@ -1572,7 +1597,7 @@ table.models tr.blend td {
   grid-template-columns: minmax(0, 1fr);
 }
 .avy-main .links {
-  margin-top: 0.25rem;
+  margin-top: 1rem;
 }
 .avy-sub {
   grid-column: 1 / -1;
@@ -1586,6 +1611,30 @@ table.models tr.blend td {
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   gap: 0.6rem;
 }
+.avy-problem {
+  flex-wrap: wrap;
+}
+.avy-problems.with-text {
+  grid-template-columns: minmax(0, 1fr);
+}
+.avy-pc {
+  flex-basis: 100%;
+  margin: 0.2rem 0 0;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+.avy-text {
+  margin-top: 0.9rem;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: var(--text-2);
+}
+.avy-text p {
+  margin: 0.35rem 0 0;
+  max-width: 75ch;
+}
+
 .avy-src {
   margin: 1rem 0 0;
   padding-top: 0.75rem;
@@ -2069,6 +2118,12 @@ details.more-days h2 {
   }
   .stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .detail-head h1 {
+    font-size: 1.3rem;
+  }
+  .detail-head .card-titles p {
+    white-space: normal;
   }
   .detail-head .btn.fav {
     padding: 0 0.6rem;

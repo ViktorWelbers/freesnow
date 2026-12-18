@@ -20,7 +20,7 @@ export function detailView(r: Resort | undefined): string {
       <a class="icon-btn" href="#/" title="Back">${icon.back()}</a>
       ${flagTile(r.countryCode)}
       <div class="card-titles">
-        <h1>${esc(r.name)}</h1>
+        <h1>${esc(r.name).replace(/([/-])/g, '$1<wbr>')}</h1>
         <p>${resortMeta(r)}</p>
       </div>
       <button class="btn fav${fav ? ' on' : ''}" data-action="fav" data-id="${r.id}">${icon.star(16, fav)} ${fav ? 'Favorite' : 'Add to favorites'}</button>
