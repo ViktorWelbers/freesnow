@@ -125,7 +125,7 @@ function detailBody(r: Resort, f: ResortForecast): string {
     </div>
 
     <div class="panel">
-      <div class="panel-head"><h2>Powder</h2>${powderLegendHTML()}</div>
+      <div class="panel-head"><h2>Snow quality</h2>${powderLegendHTML()}</div>
       <p class="muted sm panel-note">Three bars per day: first chair → morning, midday, afternoon → last chair. Rated from fresh snow since 16:00 the evening before, snow density, wind, temperature, rain and the prior 3 days' snow. Tap or hover a day for the reasons.</p>
       ${powderStrip(f, f.days.slice(0, 15), { past: f.pastDays })}
     </div>

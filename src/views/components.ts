@@ -221,14 +221,14 @@ export function periodTable(periods: Period[], hourly: HourlyPoint[], today: str
       ${first ? `<th class="pd" rowspan="${n}"><b>${isToday ? 'Today' : weekdayShort(p.date)}</b><span>${dayOfMonth(p.date)}</span></th>` : ''}
       <td class="pt">${temp(p.tempC)}</td>
       <td class="pw"><span class="pw-in">${wxIcon(p.weatherCode, 20, !p.night)}${windy ? `<span class="pwind w-${wl}" title="${WIND_LABEL[wl]}: gusts ${Math.round(p.gustKmh ?? 0)} km/h">${icon.wind(14)}</span>` : ''}</span></td>
-      <td class="pq">${pq ? `<span class="pq-dot pq-${pq}" title="Powder: ${POWDER_LABEL[pq]}"></span>` : ''}</td>
+      <td class="pq">${pq ? `<span class="pq-dot pq-${pq}" title="Snow quality: ${POWDER_LABEL[pq]}"></span>` : ''}</td>
       <td class="pr${has ? ` t-${c}` : ' muted'}">${has && p.ratio ? `${Math.round(p.ratio)}:1` : '--'}</td>
       <td class="ps" data-tip="${esc(tip)}" tabindex="0"><div class="ps-in"><span class="pbar c-${c}" style="width:${has ? w : 0}%"></span><span class="pamt${has ? ` t-${c}` : ''}">${amount}</span></div></td>
     </tr>`;
   };
   const body = [...byDate.values()].map((ps) => ps.map((p, i) => row(p, i === 0, ps.length)).join('')).join('');
   return `<table class="periods">
-      <thead><tr><th></th><th>Temp</th><th></th><th title="Best powder of the day">Pow</th><th>Snow<br>ratio</th><th>12-hr snowfall</th></tr></thead>
+      <thead><tr><th></th><th>Temp</th><th></th><th title="Best snow quality of the day (Great / Good)">Qual.</th><th>Snow<br>ratio</th><th>12-hr snowfall</th></tr></thead>
       <tbody>${body}</tbody>
     </table>`;
 }

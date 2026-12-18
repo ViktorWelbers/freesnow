@@ -48,7 +48,7 @@ function route(): Route {
   if (h.startsWith('resort/')) return { name: 'resort', id: decodeURIComponent(h.slice(7)) };
   if (h === 'explore') return { name: 'explore' };
   if (h === 'terms') return { name: 'terms' };
-  const tab = /[?&]tab=(summary|forecast|powder|weather)/.exec(h)?.[1] as Tab | undefined;
+  const tab = /[?&]tab=(summary|powder|weather)/.exec(h)?.[1] as Tab | undefined;
   if (tab && tab !== state.tab) setTab(tab);
   return { name: 'favorites' };
 }

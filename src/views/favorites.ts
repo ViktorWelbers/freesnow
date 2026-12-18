@@ -1,16 +1,15 @@
 import type { ResortForecast } from '../api';
 import type { Resort } from '../resorts';
-import { barColor, computeSnow, findStorms } from '../snow';
+import { computeSnow, findStorms } from '../snow';
 import { state, type Tab } from '../state';
-import { cm, dayOfMonth, esc, flagTile, isWeekend, relDay, resortMeta, temp, weekdayLetter, weekdayShort } from '../ui/format';
+import { cm, esc, flagTile, relDay, resortMeta, temp, weekdayShort } from '../ui/format';
 import { icon, wxIcon, wxKind, WX_LABEL } from '../ui/icons';
-import { baseDepth, dailyBars, dayTip, legendHTML, powderLegendHTML, powderStrip } from './components';
+import { baseDepth, dailyBars, legendHTML, powderLegendHTML, powderStrip } from './components';
 import { avyChip } from './avalanche';
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'summary', label: 'Snow Totals' },
-  { id: 'forecast', label: 'Daily Snow' },
-  { id: 'powder', label: 'Powder' },
+  { id: 'powder', label: 'Snow quality' },
   { id: 'weather', label: 'Weather' },
 ];
 
@@ -91,11 +90,9 @@ function card(r: Resort, idx: number, total: number, scale: number): string {
     body =
       state.tab === 'summary'
         ? summaryBody(f, scale)
-        : state.tab === 'forecast'
-          ? forecastBody(f)
-          : state.tab === 'powder'
-            ? powderStrip(f, f.days.slice(0, 15))
-            : weatherBody(f);
+        : state.tab === 'powder'
+          ? powderStrip(f, f.days.slice(0, 15))
+          : weatherBody(f);
     body = `<div class="card-body">${body}</div>${footer(f)}`;
   }
 
@@ -143,25 +140,6 @@ function summaryBody(f: ResortForecast, scale: number): string {
       <div class="sum-heads">${heads}</div>
       ${dailyBars(f.days.slice(0, 15), { scaleMax: scale, heightPx: 70 })}
     </div>`;
-}
-
-/* ---------------- tab: Daily Snow ---------------- */
-
-function forecastBody(f: ResortForecast): string {
-  const days = f.days.slice(0, 15);
-  const cells = days
-    .map((d) => {
-      const c = barColor(d);
-      const val = d.snowCm >= 0.05 ? cm(d.snowCm) : c === 'purple' ? '<small>rain</small>' : '–';
-      return `<div class="fc-cell${isWeekend(d.date) ? ' we' : ''}" data-tip="${esc(dayTip(d))}">
-          <span class="fc-wd">${weekdayLetter(d.date)}</span>
-          <span class="fc-d">${dayOfMonth(d.date)}</span>
-          <span class="fc-v bg-${c}">${val}</span>
-          <span class="fc-t">${temp(d.tMaxC)}</span>
-        </div>`;
-    })
-    .join('');
-  return `<div class="fc-grid">${cells}</div>`;
 }
 
 /* ---------------- tab: Weather ---------------- */

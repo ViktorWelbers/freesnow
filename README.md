@@ -6,17 +6,16 @@ Built on open weather-model data. Everything runs in the browser, with no backen
 
 ## Features
 
-- **Favorites** with four views:
+- **Favorites** with three views:
   - *Snow Totals*: window totals and 15 daily bars
-  - *Daily Snow*: daily numbers
-  - *Powder*: Great / Good / Fair for morning, midday and afternoon
+  - *Snow quality*: Great / Good / Fair for morning, midday and afternoon
   - *Weather*: icon, high/low, wind and freezing level for 10 days
 - Per card: current conditions, base depth, last 5 days of snow, next snowfall.
   Edit mode to reorder or remove resorts. Refresh.
 - **Avalanche danger**: the current EAWS danger level on every card, and on
   the resort page a banner plus a panel with today and tomorrow, elevation
   split, avalanche problems with aspects, and a link to the full bulletin.
-- **Resort page**: past 5 days plus 15-day chart, powder rating strip,
+- **Resort page**: past 5 days plus 15-day chart, snow quality strip,
   wind strip (gusts and what they mean for the lifts), 72-hour hourly chart, a day/night
   forecast (12-hour snowfall with likely range, snow ratio, temperature,
   sky), a daily details table, a

@@ -6,7 +6,7 @@ export type Load =
   | { status: 'error'; message: string }
   | { status: 'ready'; forecast: ResortForecast };
 
-export type Tab = 'summary' | 'forecast' | 'powder' | 'weather';
+export type Tab = 'summary' | 'powder' | 'weather';
 
 const TAB_KEY = 'fos:tab';
 
@@ -17,7 +17,7 @@ export const state = {
   tab: ((): Tab => {
     try {
       const t = localStorage.getItem(TAB_KEY);
-      return t === 'forecast' || t === 'weather' || t === 'powder' ? t : 'summary';
+      return t === 'weather' || t === 'powder' ? t : 'summary';
     } catch {
       return 'summary';
     }
