@@ -46,6 +46,12 @@ function detailBody(r: Resort, f: ResortForecast): string {
   const scale = Math.max(20, ...[...f.pastDays, ...f.days.slice(0, 15)].map((d) => d.snowCm));
   const next15 = snow.windows.reduce((a, w) => a + w.newSnowCm, 0);
 
+  const obs = state.observed.get(r.id);
+  const obsTip = obs
+    ? `Change in snow depth over 24 h (new snow minus settling), median of: ${obs.stations
+        .map((s) => `${s.name} ${elev(s.elevation)}: ${s.change24Cm >= 0 ? '+' : ''}${Math.round(s.change24Cm)} cm, depth ${Math.round(s.depthCm)} cm`)
+        .join('; ')}. Data: Avalanche Warning Service Tyrol, ${new Date(obs.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}.`
+    : '';
   const stat = (label: string, value: string, sub = '', cls = '') =>
     `<div class="stat ${cls}"><div class="stat-label">${label}</div><div class="stat-value">${value}</div>${sub ? `<div class="stat-sub">${sub}</div>` : ''}</div>`;
 
@@ -57,7 +63,8 @@ function detailBody(r: Resort, f: ResortForecast): string {
 
   const stats = `<div class="stats">
       ${stat('Base depth', `${Math.round(base.cm)}<small> cm</small>`, base.source === 'reported' ? `reported ${ago(base.setAt!)} · model ${Math.round(f.currentSnowDepthM * 100)} cm` : 'model estimate · set your own ↓')}
-      ${stat(`Last ${f.pastDays.length} days`, `${cm(past)}<small> cm</small>`)}
+      ${obs ? stat('Measured 24 h', `${cm(obs.new24Cm)}<small> cm</small>`, `<span tabindex="0" data-tip="${esc(obsTip)}">${obs.stations.length} station${obs.stations.length > 1 ? 's' : ''} nearby · depth ${Math.round(obs.depthCm)} cm ⓘ</span>`) : ''}
+      ${stat(`Last ${f.pastDays.length} days`, `${cm(past)}<small> cm</small>`, 'model')}
       ${snow.windows.map((w) => stat(w.label.replace('Next ', ''), `<span class="t-${w.color}">${cm(w.newSnowCm)}</span><small> cm</small>`, `likely ${cm(w.rangeMinCm)}–${cm(w.rangeMaxCm)} cm${w.rangeFromEnsemble ? ' · ensemble' : ''}${w.color === 'purple' ? '<br>rain/mixed on the mountain' : ''}`)).join('')}
       ${stat('Now', `${wxIcon(f.current.weatherCode, 22, f.current.isDay)} ${temp(f.current.tempC)}`, `${WX_LABEL[wxKind(f.current.weatherCode)]}${f.current.windKmh != null ? ` · ${Math.round(f.current.windKmh)} km/h` : ''}`)}
     </div>`;
@@ -152,7 +159,7 @@ function detailBody(r: Resort, f: ResortForecast): string {
       <div class="side-stack">
       <div class="panel">
         <div class="panel-head"><h2>Base depth</h2><span class="muted sm">override the model with a reported value</span></div>
-        <p class="muted sm">Modeled depth at ${elev(r.forecastElevation)} is <b>${Math.round(f.currentSnowDepthM * 100)} cm</b>. Resorts report measured depths — enter one to use it everywhere.</p>
+        <p class="muted sm">Modeled depth at ${elev(r.forecastElevation)} is <b>${Math.round(f.currentSnowDepthM * 100)} cm</b>. ${obs ? `Stations nearby measure <b>${Math.round(obs.depthCm)} cm</b>. ` : ''}Resorts report measured depths — enter one to use it everywhere.</p>
         ${baseEditor}
       </div>
       <div class="panel">

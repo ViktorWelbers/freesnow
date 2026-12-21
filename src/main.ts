@@ -1,4 +1,5 @@
 import './style.css';
+import { fetchObserved } from './observed';
 import { fetchForecast, searchPlaces, suggestForecastElevation } from './api';
 import { fetchAvalanche } from './avalanche';
 import type { Resort } from './resorts';
@@ -64,6 +65,7 @@ function favoriteResorts(): Resort[] {
 async function load(resorts: Resort[], force = false): Promise<void> {
   const todo = resorts.filter((r) => force || state.forecasts.get(r.id)?.status !== 'ready');
   void loadAvalanche(resorts, force);
+  void loadObserved(resorts, force);
   if (!todo.length) return;
   for (const r of todo) if (!state.forecasts.has(r.id) || force) state.forecasts.set(r.id, { status: 'loading' });
   render();
@@ -77,6 +79,21 @@ async function load(resorts: Resort[], force = false): Promise<void> {
         state.forecasts.set(r.id, { status: 'error', message: (e as Error).message });
       }
       render(); // progressive: each card appears as soon as it's ready
+    }),
+  );
+}
+
+async function loadObserved(resorts: Resort[], force: boolean): Promise<void> {
+  if (route().name !== 'resort') return;
+  await Promise.all(
+    resorts.map(async (r) => {
+      if (!force && state.observed.has(r.id)) return;
+      try {
+        state.observed.set(r.id, await fetchObserved(r));
+      } catch {
+        state.observed.set(r.id, null);
+      }
+      render();
     }),
   );
 }
@@ -115,7 +132,7 @@ function shell(content: string, active: Route['name']): string {
     </header>
     <main>${content}</main>
     <footer class="foot">
-      Forecast data <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>, avalanche danger <a href="https://www.avalanches.org/" target="_blank" rel="noopener">EAWS</a>
+      Forecast data <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>, avalanche danger <a href="https://www.avalanches.org/" target="_blank" rel="noopener">EAWS</a>, stations <a href="https://lawinen.report/weather/stations" target="_blank" rel="noopener">LWD Tirol</a>
       (ECMWF, GFS, ICON, UKMO, Météo-France, GEM blend). Snow quality and totals are model estimates.
       Not for avalanche or safety decisions. <a href="#/terms">Terms &amp; disclaimer</a>
     </footer>`;

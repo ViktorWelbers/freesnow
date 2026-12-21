@@ -1,3 +1,4 @@
+import type { Observed } from './observed';
 import type { Place, ResortForecast } from './api';
 import type { AvyInfo } from './avalanche';
 
@@ -14,6 +15,8 @@ export const state = {
   forecasts: new Map<string, Load>(),
   /** Avalanche danger per resort: undefined = loading, null = no bulletin region. */
   avalanche: new Map<string, AvyInfo | null>(),
+  /** Measured snow from nearby stations (resort page only). */
+  observed: new Map<string, Observed | null>(),
   tab: ((): Tab => {
     try {
       const t = localStorage.getItem(TAB_KEY);

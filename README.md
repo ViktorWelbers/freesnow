@@ -12,6 +12,10 @@ Built on open weather-model data. Everything runs in the browser, with no backen
   - *Weather*: icon, high/low, wind and freezing level for 10 days
 - Per card: current conditions, base depth, last 5 days of snow, next snowfall.
   Edit mode to reorder or remove resorts. Refresh.
+- **Measured 24 h** (Tyrol and the Arlberg): the 24-hour change in snow depth,
+  median of up to 5 stations within 15 km and 500 m of the forecast
+  elevation. It's new snow minus settling, so it reads a bit low. Switzerland's
+  SLF stations can't be read from a browser, so other areas show model values only.
 - **Avalanche danger**: the current EAWS danger level on every card, and on
   the resort page a banner plus a panel with today and tomorrow, elevation
   split, avalanche problems with aspects, and a link to the full bulletin.
@@ -103,6 +107,7 @@ Smoke tests (live API):
 ```
 src/api.ts             Open-Meteo: blend + weather requests, request queue/retry, cache, geocoding
 src/avalanche.ts       EAWS danger: region lookup, ratings, regional bulletin
+src/observed.ts        measured 24 h snow + depth from nearby Tyrol stations
 src/snow.ts            windows, snow-quality classification, storm detection
 src/resorts.ts         built-in resorts
 src/storage.ts         favorites (ordered), custom resorts, base-depth overrides
@@ -127,4 +132,5 @@ decisions without reading the full bulletin.
 Weather data: [Open-Meteo](https://open-meteo.com/) (CC BY 4.0). The free API
 is for non-commercial use. Avalanche data: the European avalanche warning
 services via [EAWS](https://www.avalanches.org/) and the
-[SLF](https://www.slf.ch/).
+[SLF](https://www.slf.ch/). Measured snow: the station network of the Tyrol
+avalanche warning service ([lawinen.report](https://lawinen.report/)).
