@@ -6,7 +6,9 @@ import { snowRatio, type DailySnow, type HourlyPoint, type ResortForecast } from
 
 /**
  *   blue   snowfall under 15 cm
- *   orange snowfall of 15 cm or more
+ *   orange 15 cm or more: in the snow day, or in the 24 hours before a morning
+ *          of that day (a storm split across two days still makes a powder
+ *          morning), as long as the day itself has at least 5 cm
  *   purple rain or mixed precip somewhere on the mountain
  * A day = previous night + day (18:00 → 18:00).
  */
@@ -16,10 +18,17 @@ export const BIG_DAY_CM = 15;
 /** Below this a day draws as a flat line (traces are noise). */
 const MIN_SNOW_CM = 0.5;
 
+/** Minimum own snow for a day to be orange through the morning window. */
+const BIG_DAY_OWN_MIN_CM = 5;
+
+export function isBigDay(d: DailySnow): boolean {
+  return d.snowCm >= BIG_DAY_CM || (d.morning24Cm >= BIG_DAY_CM && d.snowCm >= BIG_DAY_OWN_MIN_CM);
+}
+
 export function barColor(d: DailySnow): BarColor {
   const precip = d.snowCm >= MIN_SNOW_CM || d.rainMm >= 0.1;
   if (d.mixed && precip) return 'purple';
-  if (d.snowCm >= BIG_DAY_CM) return 'orange';
+  if (isBigDay(d)) return 'orange';
   if (d.snowCm >= MIN_SNOW_CM) return 'blue';
   return 'none';
 }
@@ -34,7 +43,7 @@ export function totalColor(days: DailySnow[]): BarColor {
 
 export const BAR_LABEL: Record<BarColor, string> = {
   blue: 'Snow',
-  orange: 'Big day (15 cm+)',
+  orange: 'Big day (15 cm+ in 24 h)',
   purple: 'Mixed / rain on the mountain',
   none: 'No snow',
 };

@@ -4,7 +4,7 @@ const API_URL = 'https://api.open-meteo.com/v1/forecast';
 const ENSEMBLE_URL = 'https://ensemble-api.open-meteo.com/v1/ensemble';
 const CACHE_TTL_MS = 30 * 60 * 1000; // 30 min
 /** Bump when the cached shape changes so old entries are ignored. */
-const CACHE_PREFIX = 'fos:v10:';
+const CACHE_PREFIX = 'fos:v11:';
 export const PAST_DAYS = 5;
 const FORECAST_DAYS = 16;
 
@@ -71,6 +71,12 @@ export interface DailySnow {
   rainMm: number;
   /** Rain or mixed precip anywhere on the mountain (base → top) → purple. */
   mixed: boolean;
+  /**
+   * Most snow in any 24 hours ending between 06:00 and 12:00 on this date, cm:
+   * what's fresh in the morning. A storm from Sunday noon to Monday morning
+   * splits across two snow days, but Monday morning still has all of it.
+   */
+  morning24Cm: number;
   /** Blended min / max temperature at forecast elevation, °C. */
   tMinC: number;
   tMaxC: number;
@@ -596,6 +602,18 @@ async function fetchFresh(resort: Resort): Promise<ResortForecast> {
     acc.forEach((v, d) => freezingByDay.set(d, mean(v)));
   }
 
+  // Rolling 24-hour snowfall, by the hour that ends the window.
+  const prefix = [0];
+  for (const x of hourly) prefix.push(prefix[prefix.length - 1] + x.snowCm);
+  const morning24 = new Map<string, number>();
+  hourly.forEach((x, i) => {
+    const hr = Number(x.time.slice(11, 13));
+    if (hr < 6 || hr > 12 || i < 23) return;
+    const d = x.time.slice(0, 10);
+    const v = prefix[i + 1] - prefix[i - 23];
+    if (v > (morning24.get(d) ?? 0)) morning24.set(d, v);
+  });
+
   const allDays: DailySnow[] = [];
   for (let k = 0; k < dates.length; k++) {
     const d = dates[k];
@@ -628,6 +646,7 @@ async function fetchFresh(resort: Resort): Promise<ResortForecast> {
       sweMm: hs.reduce((a, x) => a + x.sweMm, 0),
       rainMm: hs.reduce((a, x) => a + x.rainMm, 0),
       mixed,
+      morning24Cm: morning24.get(d) ?? snowCm,
       tMinC: mean(ds.map((x) => x.tMin)),
       tMaxC: mean(ds.map((x) => x.tMax)),
       snowWindKmh: snowCm > 0 ? windSnow / snowCm : 0,

@@ -19,6 +19,7 @@ export function dayTip(d: DailySnow): string {
   const parts = [`${weekdayShort(d.date)} ${monthDay(d.date)} (night + day)`];
   parts.push(d.snowCm >= 0.05 ? `${cm(d.snowCm)} cm` : 'no snow');
   if (d.snowMaxCm - d.snowMinCm >= 1) parts.push(`likely ${cm(d.snowMinCm)}–${cm(d.snowMaxCm)} cm`);
+  if (d.morning24Cm >= d.snowCm + 2 && d.morning24Cm >= 5) parts.push(`${cm(d.morning24Cm)} cm in the 24 h to the morning`);
   if (c === 'purple') parts.push(d.rainMm >= 0.5 ? `${d.rainMm.toFixed(1)} mm rain up high` : 'rain on the lower mountain');
   parts.push(`${temp(d.tMinC)} / ${temp(d.tMaxC)}`);
   if (d.ensWeight > 0) parts.push(`${Math.round(d.ensWeight * 100)}% ensemble`);
@@ -27,7 +28,7 @@ export function dayTip(d: DailySnow): string {
 
 export function legendHTML(): string {
   const item = (c: BarColor, label: string) => `<span class="lg"><i class="sw c-${c}"></i>${label}</span>`;
-  return `<div class="legend">${item('blue', 'Snow')}${item('orange', '15 cm+')}${item('purple', 'Mixed / rain')}</div>`;
+  return `<div class="legend">${item('blue', 'Snow')}${item('orange', '15 cm+ in 24 h')}${item('purple', 'Mixed / rain')}</div>`;
 }
 
 export function powderLegendHTML(): string {

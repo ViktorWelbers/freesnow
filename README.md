@@ -32,6 +32,9 @@ Built on open weather-model data. Everything runs in the browser, with no backen
 
 ## How the forecast is made
 
+- **Orange days**: 15 cm+ in the snow day, or 15 cm+ in the 24 hours before
+  a morning of that day (06–12 h) when the day itself has 5 cm+, so a storm
+  split across two days still shows the powder morning.
 - **Days**: a day is the previous night plus the day (18:00 → 18:00), which
   is what matters for skiing.
 - **Days 1–7**: average of ECMWF, GFS, ICON, UKMO, Météo-France and GEM,
