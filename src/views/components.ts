@@ -14,12 +14,15 @@ import { cm, dayOfMonth, esc, isWeekend, monthDay, temp, weekdayLetter, weekdayS
 
 /* ---------------- shared bits ---------------- */
 
-export function dayTip(d: DailySnow): string {
+const nextDay = (iso: string) => new Date(Date.parse(`${iso}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+
+/** `report`: a past day, shown as the 24 hours to the next morning (like a resort's snow report). */
+export function dayTip(d: DailySnow, report = false): string {
   const c = barColor(d);
-  const parts = [`${weekdayShort(d.date)} ${monthDay(d.date)} (night + day)`];
+  const r = nextDay(d.date);
+  const parts = [report ? `24 h to ${weekdayShort(r)} ${monthDay(r)}, 6 am` : `${weekdayShort(d.date)} ${monthDay(d.date)} (day + night)`];
   parts.push(d.snowCm >= 0.05 ? `${cm(d.snowCm)} cm` : 'no snow');
   if (d.snowMaxCm - d.snowMinCm >= 1) parts.push(`likely ${cm(d.snowMinCm)}–${cm(d.snowMaxCm)} cm`);
-  if (d.morning24Cm >= d.snowCm + 2 && d.morning24Cm >= 5) parts.push(`${cm(d.morning24Cm)} cm in the 24 h to the morning`);
   if (c === 'purple') parts.push(d.rainMm >= 0.5 ? `${d.rainMm.toFixed(1)} mm rain up high` : 'rain on the lower mountain');
   parts.push(`${temp(d.tMinC)} / ${temp(d.tMaxC)}`);
   if (d.ensWeight > 0) parts.push(`${Math.round(d.ensWeight * 100)}% ensemble`);
@@ -28,7 +31,7 @@ export function dayTip(d: DailySnow): string {
 
 export function legendHTML(): string {
   const item = (c: BarColor, label: string) => `<span class="lg"><i class="sw c-${c}"></i>${label}</span>`;
-  return `<div class="legend">${item('blue', 'Snow')}${item('orange', '15 cm+ in 24 h')}${item('purple', 'Mixed / rain')}</div>`;
+  return `<div class="legend">${item('blue', 'Snow')}${item('orange', '15 cm+')}${item('purple', 'Mixed / rain')}</div>`;
 }
 
 export function powderLegendHTML(): string {
@@ -63,19 +66,21 @@ function barCol(d: DailySnow, o: BarsOpts, past = false): string {
   if (c === 'blue' || c === 'orange' || (c === 'purple' && d.snowCm >= 0.5)) h = Math.max(3, Math.round((Math.min(d.snowCm, o.scaleMax) / o.scaleMax) * o.heightPx));
   else if (c === 'purple') h = 4; // rain only
   const val = o.showValues && d.snowCm >= 0.5 ? `<span class="bar-val">${cm(d.snowCm)}</span>` : '';
-  return `<div class="bar-col${past ? ' past' : ''}" tabindex="0" data-tip="${esc(dayTip(d))}">
+  return `<div class="bar-col${past ? ' past' : ''}" tabindex="0" data-tip="${esc(dayTip(d, past))}">
       ${val}<div class="bar c-${c}" style="height:${h}px"></div>
     </div>`;
 }
 
-function dayLabel(d: DailySnow, past = false): string {
-  return `<span class="${isWeekend(d.date) ? 'we' : ''}${past ? ' past' : ''}"><b>${weekdayLetter(d.date)}</b><i>${dayOfMonth(d.date)}</i></span>`;
+function dayLabel(d: DailySnow, past = false, report = false): string {
+  const date = report ? nextDay(d.date) : d.date;
+  return `<span class="${isWeekend(date) ? 'we' : ''}${past ? ' past' : ''}"><b>${weekdayLetter(date)}</b><i>${dayOfMonth(date)}</i></span>`;
 }
 
 export function dailyBars(days: DailySnow[], o: BarsOpts): string {
   const past = o.past ?? [];
   const cols = [...past.map((d) => barCol(d, o, true)), ...days.map((d) => barCol(d, o))];
-  const labels = [...past.map((d) => dayLabel(d, true)), ...days.map((d) => dayLabel(d))];
+  // Past bars are morning reports: the last one is "today" (the 24 h to this morning).
+  const labels = [...past.map((d) => dayLabel(d, true, true)), ...days.map((d) => dayLabel(d))];
   const n = past.length + days.length;
   const todayMarker = past.length
     ? `<div class="today-mark" style="left:${(past.length / n) * 100}%"><span>Today</span></div>`

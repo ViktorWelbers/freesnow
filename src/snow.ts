@@ -6,11 +6,10 @@ import { snowRatio, type DailySnow, type HourlyPoint, type ResortForecast } from
 
 /**
  *   blue   snowfall under 15 cm
- *   orange 15 cm or more: in the snow day, or in the 24 hours before a morning
- *          of that day (a storm split across two days still makes a powder
- *          morning), as long as the day itself has at least 5 cm
+ *   orange 15 cm or more in 24 hours
  *   purple rain or mixed precip somewhere on the mountain
- * A day = previous night + day (18:00 → 18:00).
+ * A day = day + the night after (06:00 → 06:00); past days are labelled
+ * with the morning they'd be reported (the day after).
  */
 export type BarColor = 'blue' | 'orange' | 'purple' | 'none';
 
@@ -18,11 +17,8 @@ export const BIG_DAY_CM = 15;
 /** Below this a day draws as a flat line (traces are noise). */
 const MIN_SNOW_CM = 0.5;
 
-/** Minimum own snow for a day to be orange through the morning window. */
-const BIG_DAY_OWN_MIN_CM = 5;
-
 export function isBigDay(d: DailySnow): boolean {
-  return d.snowCm >= BIG_DAY_CM || (d.morning24Cm >= BIG_DAY_CM && d.snowCm >= BIG_DAY_OWN_MIN_CM);
+  return Math.round(d.snowCm) >= BIG_DAY_CM; // as displayed
 }
 
 export function barColor(d: DailySnow): BarColor {
@@ -43,7 +39,7 @@ export function totalColor(days: DailySnow[]): BarColor {
 
 export const BAR_LABEL: Record<BarColor, string> = {
   blue: 'Snow',
-  orange: 'Big day (15 cm+ in 24 h)',
+  orange: 'Big day (15 cm+)',
   purple: 'Mixed / rain on the mountain',
   none: 'No snow',
 };
@@ -120,12 +116,12 @@ export function computeSnow(f: ResortForecast): ResortSnow {
  * Our own scoring — all knobs here.
  */
 export const POWDER_CONFIG = {
-  /** Fresh snow counted from this hour the evening before. */
-  freshFromHour: 16,
+  /** Fresh snow = the last this-many hours before each part (like a 24 h snow report). */
+  freshHours: 24,
   /** Score points from fresh snow (cm) at the time of each part. */
   freshPoints: [
-    { cm: 25, pts: 3 },
-    { cm: 15, pts: 2.5 },
+    { cm: 25, pts: 3.5 },
+    { cm: 15, pts: 3 },
     { cm: 8, pts: 2 },
     { cm: 3, pts: 1 },
   ],
@@ -171,18 +167,13 @@ function hourIndex(hourly: HourlyPoint[], date: string, hour: number): number {
   return i >= 0 && i < hourly.length && hourly[i].time === t ? i : -1;
 }
 
-function prevDay(iso: string): string {
-  return new Date(Date.parse(`${iso}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
-}
-
 export function powderQuality(hourly: HourlyPoint[], date: string): PowderPart[] | null {
   const c = POWDER_CONFIG;
-  const from = hourIndex(hourly, prevDay(date), c.freshFromHour);
-  if (from < 0) return null;
   const parts: PowderPart[] = [];
   for (const { label, hour } of PARTS) {
     const to = hourIndex(hourly, date, hour);
-    if (to < 0) return null;
+    const from = to - c.freshHours + 1;
+    if (to < 0 || from < 0) return null;
     const fresh = hourly.slice(from, to + 1);
     const freshCm = sum(fresh, (x) => x.snowCm);
     const freshSwe = sum(fresh, (x) => x.sweMm);

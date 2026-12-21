@@ -4,7 +4,7 @@ const API_URL = 'https://api.open-meteo.com/v1/forecast';
 const ENSEMBLE_URL = 'https://ensemble-api.open-meteo.com/v1/ensemble';
 const CACHE_TTL_MS = 30 * 60 * 1000; // 30 min
 /** Bump when the cached shape changes so old entries are ignored. */
-const CACHE_PREFIX = 'fos:v11:';
+const CACHE_PREFIX = 'fos:v12:';
 export const PAST_DAYS = 5;
 const FORECAST_DAYS = 16;
 
@@ -54,8 +54,9 @@ const MIXED_DAY_SHARE = 0.25;
 
 export interface DailySnow {
   /**
-   * YYYY-MM-DD. A "snow day" is the previous night + this day,
-   * i.e. 18:00 the evening before → 18:00 on this date.
+   * YYYY-MM-DD. A "snow day" is this day + the night after it,
+   * 06:00 → 06:00 next morning (the Day and Night rows of that date).
+   * Past days are shown as the morning report of the day after.
    */
   date: string;
   /** Blended new snow, cm (variable snow-to-liquid ratio, see snowRatio()). */
@@ -71,12 +72,6 @@ export interface DailySnow {
   rainMm: number;
   /** Rain or mixed precip anywhere on the mountain (base → top) → purple. */
   mixed: boolean;
-  /**
-   * Most snow in any 24 hours ending between 06:00 and 12:00 on this date, cm:
-   * what's fresh in the morning. A storm from Sunday noon to Monday morning
-   * splits across two snow days, but Monday morning still has all of it.
-   */
-  morning24Cm: number;
   /** Blended min / max temperature at forecast elevation, °C. */
   tMinC: number;
   tMaxC: number;
@@ -197,9 +192,9 @@ export function periodOf(time: string): string {
   return `${new Date(Date.parse(`${time.slice(0, 10)}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10)}N`;
 }
 
-/** Snow day of an hourly timestamp: 18:00 on D-1 … 17:59 on D → D. */
+/** Snow day of an hourly timestamp: 06:00 on D … 05:59 on D+1 → D. */
 export function snowDayOf(time: string): string {
-  return new Date(Date.parse(`${time}:00Z`) + 6 * 3_600_000).toISOString().slice(0, 10);
+  return new Date(Date.parse(`${time}:00Z`) - 6 * 3_600_000).toISOString().slice(0, 10);
 }
 
 function addDays(iso: string, n: number): string {
@@ -378,7 +373,7 @@ async function fetchFresh(resort: Resort): Promise<ResortForecast> {
       hourly: 'temperature_2m,snowfall,rain,wind_speed_10m',
       models: MODELS.map((m) => m.id).join(','),
       forecast_days: String(FORECAST_DAYS),
-      past_days: String(PAST_DAYS + 1), // +1: the oldest snow day starts 18:00 the evening before
+      past_days: String(PAST_DAYS + 1), // +1: room for the oldest snow day
     }),
     getJson(resort, API_URL, {
       current: 'temperature_2m,weather_code,wind_speed_10m,is_day',
@@ -581,8 +576,12 @@ async function fetchFresh(resort: Resort): Promise<ResortForecast> {
       const precip = x.sweMm + x.rainMm;
       precipMm += precip;
       if (precip < 0.1) continue;
+      // Weight by how much of the mountain (base → forecast point) gets rain:
+      // a snow level just above the base barely matters, rain up top fully.
       const snowLevel = snowLevelOf(x);
-      if (x.rainMm >= 0.1 || (snowLevel != null && snowLevel > base)) mixedMm += precip;
+      const span = Math.max(100, resort.forecastElevation - base);
+      const share = x.rainMm >= 0.1 ? 1 : snowLevel != null ? Math.min(1, Math.max(0, (snowLevel - base) / span)) : 0;
+      mixedMm += precip * share;
     }
     return mixedMm >= MIXED_DAY_MM && mixedMm >= MIXED_DAY_SHARE * precipMm;
   };
@@ -601,18 +600,6 @@ async function fetchFresh(resort: Resort): Promise<ResortForecast> {
     });
     acc.forEach((v, d) => freezingByDay.set(d, mean(v)));
   }
-
-  // Rolling 24-hour snowfall, by the hour that ends the window.
-  const prefix = [0];
-  for (const x of hourly) prefix.push(prefix[prefix.length - 1] + x.snowCm);
-  const morning24 = new Map<string, number>();
-  hourly.forEach((x, i) => {
-    const hr = Number(x.time.slice(11, 13));
-    if (hr < 6 || hr > 12 || i < 23) return;
-    const d = x.time.slice(0, 10);
-    const v = prefix[i + 1] - prefix[i - 23];
-    if (v > (morning24.get(d) ?? 0)) morning24.set(d, v);
-  });
 
   const allDays: DailySnow[] = [];
   for (let k = 0; k < dates.length; k++) {
@@ -646,7 +633,6 @@ async function fetchFresh(resort: Resort): Promise<ResortForecast> {
       sweMm: hs.reduce((a, x) => a + x.sweMm, 0),
       rainMm: hs.reduce((a, x) => a + x.rainMm, 0),
       mixed,
-      morning24Cm: morning24.get(d) ?? snowCm,
       tMinC: mean(ds.map((x) => x.tMin)),
       tMaxC: mean(ds.map((x) => x.tMax)),
       snowWindKmh: snowCm > 0 ? windSnow / snowCm : 0,

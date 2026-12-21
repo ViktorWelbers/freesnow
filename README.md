@@ -32,11 +32,9 @@ Built on open weather-model data. Everything runs in the browser, with no backen
 
 ## How the forecast is made
 
-- **Orange days**: 15 cm+ in the snow day, or 15 cm+ in the 24 hours before
-  a morning of that day (06–12 h) when the day itself has 5 cm+, so a storm
-  split across two days still shows the powder morning.
-- **Days**: a day is the previous night plus the day (18:00 → 18:00), which
-  is what matters for skiing.
+- **Days**: a forecast day is the day plus the night after (06:00 → 06:00),
+  the Day and Night rows of the daily table. Past bars are labelled like a
+  resort's morning snow report: "Mon" is the 24 hours to Monday 06:00.
 - **Days 1–7**: average of ECMWF, GFS, ICON, UKMO, Météo-France and GEM,
   using whichever models cover each day.
 - **Days 8–15**: the 51-member **ECMWF ensemble** fades in (25% on day 8,
@@ -53,12 +51,14 @@ Built on open weather-model data. Everything runs in the browser, with no backen
   means the snow level (freezing level − 300 m; the freezing level is the
   lower of the model's and the one implied by the temperature at the forecast
   point) is above the resort's
-  `baseElevation` (its lowest regularly skied terrain), or it rains at the
-  forecast point, for at least 25% of the day's precipitation. A 5-day total
+  `baseElevation` (its lowest regularly skied terrain). Each hour counts by
+  how much of the mountain between base and forecast point gets rain (all of
+  it when it rains at the forecast point); purple when that is at least 25%
+  of the day's precipitation. A 5-day total
   is purple if any of its days is, else orange if any day is, else blue.
 - **Powder rating** (`POWDER_CONFIG` in `src/snow.ts`): each part of the
-  day is rated from the fresh
-  snow since 16:00 the evening before, the snow ratio, wind over the past
+  day is rated from the snow of the last 24 hours (15 cm+ alone makes it
+  great), the snow ratio, wind over the past
   6 hours, temperature, rain, and the previous 3 days' snow.
 - **Avalanche danger** (`src/avalanche.ts`): ratings for all of Europe come
   from one small EAWS file per day (`static.avalanche.report/eaws_bulletins`).
